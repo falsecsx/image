@@ -7,7 +7,7 @@
  *  - 页面导航网络优先，离线回退缓存首页
  * 更新：修改本文件后浏览器自动安装新版本，activate 阶段清理旧缓存。
  */
-const CACHE_NAME = 'ai-draw-20260928-2';
+const CACHE_NAME = 'ai-draw-20261207-7';
 const PRECACHE = [
   '/',
   '/manifest.json'
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   // 动态 API 不缓存
-  if (url.pathname.startsWith('/api/')) {
+  if (url.pathname.startsWith('/api/') || url.searchParams.has('token') || url.searchParams.get('ui_mode') === 'embedded') {
     return;
   }
   // 页面导航：网络优先，离线回退首页壳

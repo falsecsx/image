@@ -8,8 +8,7 @@
   let currentPage = 1;
   let totalPages = 1;
   let perPage = 24;
-  let isLoading = false;
-  let isInitialized = false;
+  let loadingGrid;
 
   function getCookie(name) {
     const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -39,10 +38,14 @@
     return data;
   }
 
+  // 结果也会拼进 alt/title/href 等属性值，必须连引号一起转义
   function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = String(str || '');
-    return div.innerHTML;
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async function copyTextToClipboard(text) {
@@ -174,7 +177,11 @@
     container.innerHTML =
       '<div class="cloud-gallery-login-hint">' +
       '<p>登录后可使用云端图库功能，保存图片到云端，随时查看和下载。</p>' +
+      '<button class="cloud-refresh-btn" id="cloud-sub2-login" type="button">用 Sub2API 登录</button>' +
+      '<button class="cloud-refresh-btn" id="cloud-local-login" type="button">用后台分配的账号登录</button>' +
       '</div>';
+    container.querySelector('#cloud-sub2-login').addEventListener('click', () => window.SUB2_CONNECT?.login?.());
+    container.querySelector('#cloud-local-login').addEventListener('click', () => window.AuthGate?.requireAuth?.('云端图库'));
   }
 
   async function renderGallery() {
@@ -207,13 +214,14 @@
   }
 
   async function loadImages() {
-    if (isLoading) return;
-    isLoading = true;
     const grid = document.getElementById('cloud-grid');
-    if (grid) grid.innerHTML = '<div class="cloud-loading">加载中...</div>';
+    if (!grid || grid === loadingGrid) return;
+    loadingGrid = grid;
+    grid.innerHTML = '<div class="cloud-loading">加载中...</div>';
 
     try {
       const data = await apiCall('/api/cloud/list?page=' + currentPage + '&per_page=' + perPage);
+      if (!grid.isConnected) return;
       if (data.images && data.images.length > 0) {
         renderImages(data.images);
         totalPages = data.total_pages || 1;
@@ -225,8 +233,9 @@
       }
     } catch (e) {
       if (grid) grid.innerHTML = '<div class="cloud-error">加载失败: ' + escapeHtml(e.message) + '</div>';
+    } finally {
+      if (loadingGrid === grid) loadingGrid = null;
     }
-    isLoading = false;
   }
 
   async function loadStats() {
@@ -370,39 +379,17 @@
 
   // ===== Tab activation =====
 
-  function onTabActivated() {
-    if (!isInitialized) {
-      isInitialized = true;
-    }
-    renderGallery();
-  }
-
-  function bindTabEvents() {
-    var tab = document.getElementById('settings-tab-cloud');
-    if (tab) {
-      tab.addEventListener('click', function () {
-        setTimeout(onTabActivated, 100);
-      });
-    }
-  }
+  window.CloudGallery.open = function () {
+    currentPage = 1;
+    void renderGallery();
+  };
 
   // ===== Auth state listener =====
-
-  document.addEventListener('auth:state-changed', function (e) {
+  document.addEventListener('auth:state-changed', function () {
     if (!window.AuthGate?.isAuthenticated?.()) {
       renderLoginHint();
+    } else if (!document.getElementById('settings-panel-cloud')?.hidden) {
+      window.CloudGallery.open();
     }
   });
-
-  // ===== Init =====
-
-  function start() {
-    bindTabEvents();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
-  } else {
-    start();
-  }
 })();

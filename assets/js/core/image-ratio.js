@@ -165,6 +165,27 @@
     return resolveImageSize({ aspect, model: modelName, resolution });
   }
 
+  function normalizeOpenAIImageSize(size) {
+    const match = /^(\d+)x(\d+)$/.exec(String(size || '').trim());
+    if (!match) return size;
+    const [, width, height] = match.map(Number);
+    const maxEdge = 3840;
+    const maxPixels = 3840 * 2160;
+    const scale = Math.min(1, maxEdge / Math.max(width, height), Math.sqrt(maxPixels / (width * height)));
+    const to16 = value => Math.max(16, Math.floor(value / 16) * 16);
+    return `${to16(width * scale)}x${to16(height * scale)}`;
+  }
+
+  function isFlexibleOpenAIImageModel(model) {
+    return /^gpt-image-2(?:[.-]|$)/i.test(model);
+  }
+
+  async function resolveOpenAIAspect(aspect, resolution, referenceSrc) {
+    if (aspect !== 'auto' || resolution === '1K') return aspect;
+    const reference = referenceSrc ? await measureImageSource(referenceSrc) : null;
+    return reference ? detectClosestAspectRatio(reference.width, reference.height) : '1:1';
+  }
+
   function buildAspectInstruction(aspect) {
     const normalizedAspect = normalizeAspectRatio(aspect);
     if (normalizedAspect === 'auto') return '';
@@ -532,6 +553,9 @@
     parseAspectRatio,
     resolveImageSize,
     getOpenAICompatibleSize,
+    normalizeOpenAIImageSize,
+    isFlexibleOpenAIImageModel,
+    resolveOpenAIAspect,
     buildAspectInstruction,
     buildRequestContext,
     formatAspectRatio,

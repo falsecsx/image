@@ -4,23 +4,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="referrer" content="no-referrer-when-downgrade">
+  <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; font-src 'self' data: https:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob:; font-src 'self' data: https:; media-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Ai 绘图助手</title>
-  <link rel="icon" href="assets/icons/favicon.ico?v=20260928-2" type="image/x-icon">
+  <link rel="icon" href="assets/icons/favicon.ico?v=20261107-1" type="image/x-icon">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#16161a">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AI绘图">
-  <link rel="stylesheet" href="assets/css/main.css?v=20260928-2">
-  <link rel="stylesheet" href="assets/css/ui-polish.css?v=20260928-2" data-app-stylesheet="ui-polish">
-  <link rel="stylesheet" href="assets/css/settings.css?v=20260928-2" data-app-stylesheet="settings">
-  <link rel="stylesheet" href="assets/css/auth.css?v=20260928-2" data-app-stylesheet="auth">
-  <link rel="stylesheet" href="assets/css/cloud-gallery.css?v=20260928-2" data-app-stylesheet="cloud-gallery">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261207-7">
+  <link rel="stylesheet" href="assets/css/ui-polish.css?v=20261207-7" data-app-stylesheet="ui-polish">
+  <link rel="stylesheet" href="assets/css/settings.css?v=20261107-1" data-app-stylesheet="settings">
+  <link rel="stylesheet" href="assets/css/cloud-gallery.css?v=20261207-7" data-app-stylesheet="cloud-gallery">
+  <link rel="stylesheet" href="assets/css/theme-relay.css?v=20261107-1" data-app-stylesheet="theme-relay">
+  <link rel="stylesheet" href="assets/css/creative-studio.css?v=20261207-7">
+  <script>
+    // 主题：?theme=light|dark > 上次选择 > 深色。嵌入中转站 iframe 时，父页面可
+    // postMessage({ type: 'theme', value: 'light' }) 同步浅色/深色模式。
+    (function () {
+      var root = document.documentElement;
+      var embedded = false;
+      try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+      if (embedded) root.classList.add('is-embedded');
+
+      function apply(theme, persist) {
+        theme = theme === 'light' ? 'light' : 'dark';
+        root.setAttribute('data-theme', theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f5f6f8' : '#16161a');
+        if (persist) {
+          try { localStorage.setItem('ui-theme', theme); } catch (e) {}
+        }
+        // 无限画布等子应用监听这个事件同步主题
+        window.dispatchEvent(new CustomEvent('app-theme-change', { detail: { theme: theme } }));
+      }
+
+      var param = new URLSearchParams(location.search).get('theme');
+      var saved = null;
+      try { saved = localStorage.getItem('ui-theme'); } catch (e) {}
+      apply(param || saved || 'dark', !!param);
+
+      window.addEventListener('message', function (event) {
+        if (embedded && event.source === window.parent && window.APP_CONFIG?.sub2Origins?.includes(event.origin) && event.data?.type === 'theme') apply(event.data.value, true);
+      });
+      window.setAppTheme = function (theme) { apply(theme, true); };
+      window.getAppTheme = function () { return root.getAttribute('data-theme') || 'dark'; };
+      document.addEventListener('click', function (event) {
+        if (event.target.closest && event.target.closest('[data-toggle-theme]')) {
+          apply(window.getAppTheme() === 'light' ? 'dark' : 'light', true);
+        }
+      });
+    })();
+  </script>
 
   <script>
     window.APP_CONFIG = window.APP_CONFIG || {
@@ -28,23 +67,114 @@
       defaultBaseUrl: 'https://api.openai.com',
       apiHomeUrl: 'https://api.openai.com',
       promptApiUrl: false,
-      communityPromptStaticUrl: 'data/community-prompts.json?v=20260928-2',
-      communityImageHostsUrl: 'data/community-image-hosts.json?v=20260928-2',
+      communityPromptStaticUrl: 'data/community-prompts.json?v=20261107-1',
+      communityImageHostsUrl: 'data/community-image-hosts.json?v=20261107-1',
       forceDefaultBaseUrl: false,
-      apiProxyEndpoint: 'api-proxy.php'
+      apiProxyEndpoint: 'api-proxy.php',
     };
   </script>
   <!-- Platform config must load before app.js so registry exists when builders register -->
-  <script src="assets/js/core/utils.js?v=20260928-2"></script>
-  <script src="assets/js/core/image-compress.js?v=20260928-2"></script>
-  <script src="assets/js/core/history-store.js?v=20260928-2"></script>
-  <script src="assets/js/core/image-ratio.js?v=20260928-2"></script>
-  <script src="assets/js/core/image-upscaler.js?v=20260928-2"></script>
-  <script src="assets/js/platform-config.js?v=20260928-2"></script>
+  <script src="assets/js/core/utils.js?v=20261107-1"></script>
+  <script src="assets/js/core/image-compress.js?v=20261107-1"></script>
+  <script src="assets/js/core/history-store.js?v=20261107-1"></script>
+  <script src="assets/js/core/image-ratio.js?v=20261207-7"></script>
+  <script src="assets/js/core/image-upscaler.js?v=20261107-1"></script>
+  <script src="assets/js/platform-config.js?v=20261107-1"></script>
 </head>
 
 <body>
   <a class="skip-to-content" href="#main-content">跳转到主内容</a>
+  <section id="conversation-studio" class="creative" aria-label="创作工作台" hidden>
+    <button class="creative-scrim" data-creative-action="sidebar" type="button" aria-label="关闭会话栏" hidden></button>
+    <aside class="creative-sidebar" id="creative-sidebar" aria-label="创作会话">
+      <div class="creative-brand"><img class="creative-mark" src="/assets/icons/icon-192.png?v=2" width="33" height="33" alt=""><strong>AI 创作台</strong></div>
+      <button class="creative-new" data-creative-action="new" type="button"><i data-lucide="plus"></i> 新建创作</button>
+      <nav class="creative-tools" aria-label="创作工具">
+        <button data-creative-action="prompts" type="button"><i data-lucide="library"></i> 提示词库</button>
+        <button data-creative-action="canvas" type="button"><i data-lucide="infinity"></i> 无限画布</button>
+        <button data-creative-action="upscale" type="button"><i data-lucide="scan-line"></i> AI 超分</button>
+        <button data-creative-action="gallery" hidden type="button"><i data-lucide="images"></i> 云端图库</button>
+      </nav>
+      <div class="creative-sidebar-label">创作记录</div>
+      <div class="creative-sessions"></div>
+      <div class="creative-sidebar-bottom">
+        <button data-creative-action="classic" type="button"><i data-lucide="layout-template"></i> 旧工作台</button>
+        <button data-creative-action="settings" type="button"><i data-lucide="settings-2"></i> 设置</button>
+      </div>
+    </aside>
+    <div class="creative-main">
+      <header class="creative-topbar">
+        <button class="creative-icon" data-creative-action="sidebar" aria-controls="creative-sidebar" aria-expanded="true" type="button" title="切换会话栏" aria-label="切换会话栏"><i data-lucide="panel-left"></i></button>
+        <span class="creative-top-title">创作工作台</span>
+        <span class="creative-top-spacer"></span>
+        <span class="creative-connection"></span>
+        <button class="creative-works-toggle" data-creative-action="works" aria-controls="creative-works" aria-expanded="false" type="button"><i data-lucide="images"></i> 我的作品</button>
+        <button class="creative-icon" type="button" data-toggle-theme aria-label="切换浅色 / 深色模式" title="切换主题"><i data-lucide="sun-moon"></i></button>
+      </header>
+      <section class="creative-works" id="creative-works" aria-labelledby="creative-works-title" hidden>
+        <div class="creative-works-content">
+          <div class="creative-works-header">
+            <h1 id="creative-works-title" tabindex="-1">我的作品</h1>
+            <button type="button" data-creative-action="back-to-chat"><i data-lucide="arrow-left"></i> 返回会话</button>
+          </div>
+          <div class="creative-works-toolbar">
+            <div class="creative-works-filters" role="group" aria-label="作品范围">
+              <button type="button" data-creative-action="works-all" aria-pressed="true">全部图片</button>
+              <button type="button" data-creative-action="works-current" aria-pressed="false">当前会话</button>
+            </div>
+            <p class="creative-works-count" role="status"></p>
+            <button class="creative-works-history" type="button" data-creative-action="history">旧历史</button>
+          </div>
+          <div class="creative-works-grid"></div>
+          <p class="creative-works-empty" hidden></p>
+          <button class="creative-works-more" type="button" data-creative-action="works-more" hidden>加载更多</button>
+        </div>
+      </section>
+      <div class="creative-scroll">
+        <div class="creative-welcome">
+          <h1>今天想创作什么？</h1>
+          <p>从一段描述或一张参考图开始。</p>
+          <div class="creative-examples" aria-label="提示词示例">
+            <button type="button" data-creative-example="image" data-prompt="生成一张高山湖泊的电影感照片，清晨的微光落在水面上。"><i data-lucide="image"></i> 山湖摄影</button>
+            <button type="button" data-creative-example="video" data-prompt="生成一段云雾从山谷缓缓穿过的短片，镜头平稳向前。"><i data-lucide="film"></i> 写一段镜头</button>
+            <button type="button" data-creative-example="agent" data-prompt="帮我构思并生成一张以深夜列车为主题的电影海报。"><i data-lucide="sparkles"></i> 和 Agent 构思</button>
+          </div>
+        </div>
+        <div class="creative-timeline" role="log" aria-label="会话内容" hidden></div>
+      </div>
+      <div class="creative-compose-area">
+        <p class="creative-notice" role="status" hidden></p>
+        <form class="creative-composer">
+          <div class="creative-attachments" aria-label="参考素材" hidden></div>
+          <label class="creative-sr-only" for="creative-input">创作提示词</label>
+          <textarea id="creative-input" rows="2" placeholder="聊聊创作想法，或请 Agent 拟一份生成方案…"></textarea>
+          <div class="creative-toolbar">
+            <input type="file" id="creative-upload" accept="image/*" multiple hidden>
+            <button class="creative-icon creative-attach" data-creative-action="attach" type="button" aria-label="添加参考图" title="添加参考图"><i data-lucide="paperclip"></i></button>
+            <div class="creative-modes" role="group" aria-label="创作模式">
+              <button type="button" data-creative-mode="agent" aria-pressed="true"><i data-lucide="sparkles"></i> Agent</button>
+              <button type="button" data-creative-mode="image" aria-pressed="false"><i data-lucide="image"></i> 生图</button>
+              <button type="button" data-creative-mode="video" aria-pressed="false"><i data-lucide="film"></i> 视频</button>
+            </div>
+            <div class="creative-toolbar-spacer"></div>
+            <button class="creative-parameters" data-creative-action="parameters" aria-controls="creative-options" aria-expanded="false" type="button" title="生成参数" aria-label="生成参数"><i data-lucide="sliders-horizontal"></i><span class="creative-model-meta"></span></button>
+            <select id="creative-model" aria-label="模型和密钥" hidden></select>
+            <button class="creative-model-trigger" type="button" aria-controls="creative-model-picker" aria-expanded="false">
+              <span class="creative-model-name">正在读取模型…</span><i data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
+            <button class="creative-submit" type="submit" aria-label="发送" title="发送"><i data-lucide="arrow-up"></i></button>
+          </div>
+          <div class="creative-model-picker" id="creative-model-picker" role="group" aria-labelledby="creative-model-heading" hidden>
+            <h2 id="creative-model-heading">模型</h2>
+            <div class="creative-model-choices"></div>
+          </div>
+          <div class="creative-options" id="creative-options" role="group" aria-label="生成参数" hidden></div>
+        </form>
+        <div class="creative-compose-meta">Enter 发送 · Shift + Enter 换行</div>
+      </div>
+    </div>
+  </section>
+  <button id="creative-return" type="button" hidden>返回创作台</button>
   <div class="app studio-layout">
     <main class="creation-studio" id="main-content">
       <div class="panel workspace-panel">
@@ -63,6 +193,10 @@
               </div>
             </div>
             <div class="workspace-hero-tools" data-role="studio-hero-tools">
+              <button class="theme-toggle-btn icon-action-btn" id="theme-toggle-btn" type="button" data-toggle-theme aria-label="切换浅色 / 深色模式" title="切换浅色 / 深色">
+                <i class="theme-icon-light" data-lucide="sun" aria-hidden="true"></i>
+                <i class="theme-icon-dark" data-lucide="moon" aria-hidden="true"></i>
+              </button>
               <button class="settings-open-btn icon-action-btn" id="settings-open-btn" type="button" aria-label="打开设置" title="设置" aria-haspopup="dialog" aria-controls="settings-drawer">
                 <i data-lucide="settings" aria-hidden="true"></i>
               </button>
@@ -381,7 +515,7 @@
       <button type="button" class="settings-tab is-active" id="settings-tab-platform" role="tab" aria-selected="true" aria-controls="settings-panel-platform" data-settings-tab="platform">平台模型</button>
       <button type="button" class="settings-tab needs-login" id="settings-tab-account" role="tab" aria-selected="false" aria-controls="settings-panel-account" data-settings-tab="account">账户 · 登录</button>
       <button type="button" class="settings-tab" id="settings-tab-storage" role="tab" aria-selected="false" aria-controls="settings-panel-storage" data-settings-tab="storage">存储历史</button>
-      <button type="button" class="settings-tab needs-login" id="settings-tab-cloud" role="tab" aria-selected="false" aria-controls="settings-panel-cloud" data-settings-tab="cloud">云端图库</button>
+      <button type="button" class="settings-tab needs-login" id="settings-tab-cloud" hidden role="tab" aria-selected="false" aria-controls="settings-panel-cloud" data-settings-tab="cloud">云端图库</button>
       <button type="button" class="settings-tab" id="settings-tab-backup" role="tab" aria-selected="false" aria-controls="settings-panel-backup" data-settings-tab="backup">备份恢复</button>
     </nav>
 
@@ -501,9 +635,7 @@
       <section class="settings-panel" id="settings-panel-account" role="tabpanel" aria-labelledby="settings-tab-account" data-settings-panel="account" hidden>
         <div class="account-section" id="account-content">
           <div class="account-login-hint">
-            <p>登录后可使用无限画布、Agent、批量生成、AI超分等高级功能</p>
-            <button class="auth-submit-btn" id="account-login-btn" type="button">登录</button>
-            <button class="auth-switch-btn" id="account-register-btn" type="button">没有账号？去注册</button>
+            <p>登录后可使用云端图库。</p>
           </div>
         </div>
       </section>
@@ -643,7 +775,8 @@
         </div>
         <div class="auth-error" id="auth-error" hidden></div>
         <button class="auth-submit-btn" id="auth-submit" type="submit">登录</button>
-        <button class="auth-switch-btn" id="auth-switch" type="button">没有账号？去注册</button>
+        <button class="auth-switch-btn" id="auth-sub2-login" type="button">用 Sub2API 登录</button>
+        <button class="auth-switch-btn" id="auth-switch" type="button" hidden>注册</button>
       </form>
     </div>
   </div>
@@ -741,9 +874,10 @@
     </div>
   </div>
   <script src="assets/vendor/lucide.min.js?v=1.27.0"></script>
-  <script src="assets/js/auth.js?v=20260928-2"></script>
-  <script src="assets/js/cloud-gallery.js?v=20260928-2"></script>
-  <script src="assets/js/app.js?v=20260928-2"></script>
+  <!-- 需在 app.js 之前加载，才能接管 app.js 对比例/清晰度下拉框的赋值 -->
+  <script src="assets/js/ui-segmented.js?v=20261107-1"></script>
+  <script src="assets/js/cloud-gallery.js?v=20261207-7"></script>
+  <script src="assets/js/app.js?v=20261207-7"></script>
   <script>
     // 诊断：捕获加载错误，弹窗告诉你
     window.addEventListener('error', (e) => {

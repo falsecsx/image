@@ -1,0 +1,2920 @@
+/* ============================================================
+   Relay theme（方案 A）：贴合 FalseAPI / New API 中转站的中性灰 + 蓝色主色。
+   作为最后加载的样式层，统一接管颜色 token 与主工作台外观；
+   main.css / ui-polish.css 中大量 !important，这里需要同等权重才能生效。
+   主题：<html data-theme="dark|light">，由 index.html 头部脚本设置；
+   嵌入 iframe 时 <html> 会带 .is-embedded，收紧外边距。
+   ============================================================ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --rl-bg: #16161a;
+  --rl-surface: #1f2024;
+  --rl-surface-2: #2a2b30;
+  --rl-hover: #2e2f35;
+  --rl-input: #16161a;
+  --rl-border: #2e3036;
+  --rl-border-strong: #3d4048;
+  --rl-text: #f9f9f9;
+  --rl-text-2: #c6cad1;
+  --rl-muted: #8b8f98;
+  --rl-primary: #4c8dff;
+  --rl-primary-hover: #6aa1ff;
+  --rl-primary-soft: rgba(76, 141, 255, 0.14);
+  --rl-on-primary: #ffffff;
+  --rl-warn: #f5a524;
+  --rl-warn-soft: rgba(245, 165, 36, 0.12);
+  --rl-danger: #f56c6c;
+  --rl-danger-soft: rgba(245, 108, 108, 0.12);
+  --rl-ok: #3bc47d;
+  --rl-overlay: rgba(0, 0, 0, 0.6);
+  --rl-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --rl-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238b8f98' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --rl-bg: #f5f6f8;
+  --rl-surface: #ffffff;
+  --rl-surface-2: #f2f3f5;
+  --rl-hover: #ebedf0;
+  --rl-input: #ffffff;
+  --rl-border: #e6e8ea;
+  --rl-border-strong: #d4d7dc;
+  --rl-text: #1c1f23;
+  --rl-text-2: #41464f;
+  --rl-muted: #7a808a;
+  --rl-primary: #0064fa;
+  --rl-primary-hover: #0050c8;
+  --rl-primary-soft: rgba(0, 100, 250, 0.08);
+  --rl-warn: #d97706;
+  --rl-warn-soft: rgba(217, 119, 6, 0.08);
+  --rl-danger: #e5484d;
+  --rl-danger-soft: rgba(229, 72, 77, 0.08);
+  --rl-ok: #16a34a;
+  --rl-overlay: rgba(15, 18, 24, 0.4);
+  --rl-shadow-pop: 0 12px 32px rgba(15, 18, 24, 0.14);
+}
+
+/* 旧 token 全部桥接到 relay 色板，其余样式文件里用变量的地方会自动跟随 */
+:root {
+  --ui-bg: var(--rl-bg);
+  --ui-bg-raised: var(--rl-surface);
+  --ui-surface: var(--rl-surface);
+  --ui-surface-strong: var(--rl-surface-2);
+  --ui-border: var(--rl-border);
+  --ui-border-strong: var(--rl-border-strong);
+  --ui-text: var(--rl-text);
+  --ui-text-soft: var(--rl-text-2);
+  --ui-muted: var(--rl-muted);
+  --ui-blue: var(--rl-primary);
+  --ui-mint: var(--rl-primary);
+  --ui-amber: var(--rl-warn);
+  --ui-danger: var(--rl-danger);
+  --ui-shadow: none;
+  --ui-focus: var(--rl-primary);
+  --ui-accent: var(--rl-primary);
+
+  --bg: var(--rl-bg);
+  --bg-deep: var(--rl-bg);
+  --panel: var(--rl-surface);
+  --panel-strong: var(--rl-surface);
+  --card: var(--rl-surface);
+  --card-soft: var(--rl-surface-2);
+  --accent: var(--rl-primary);
+  --accent-strong: var(--rl-primary-hover);
+  --accent-warm: var(--rl-warn);
+  --text: var(--rl-text);
+  --text-soft: var(--rl-text-2);
+  --muted: var(--rl-muted);
+  --placeholder: var(--rl-muted);
+  --border: var(--rl-border);
+  --border-strong: var(--rl-border-strong);
+  --input-bg: var(--rl-input);
+  --input-bg-strong: var(--rl-input);
+  --input-border: var(--rl-border);
+  --input-border-hover: var(--rl-border-strong);
+  --danger: var(--rl-danger);
+  --success: var(--rl-ok);
+  --shadow-xl: none;
+  --shadow-card: none;
+
+  --settings-surface: var(--rl-surface);
+  --settings-surface-raised: var(--rl-surface);
+  --settings-surface-soft: var(--rl-surface-2);
+  --settings-control: var(--rl-input);
+  --settings-border: var(--rl-border);
+  --settings-border-strong: var(--rl-border-strong);
+  --settings-text: var(--rl-text);
+  --settings-muted: var(--rl-muted);
+  --settings-subtle: var(--rl-muted);
+  --settings-accent: var(--rl-primary);
+  --settings-accent-soft: var(--rl-primary-soft);
+  --settings-warning: var(--rl-warn);
+  --settings-danger: var(--rl-danger);
+  --settings-focus: var(--rl-primary);
+}
+
+/* ---------- 页面基底 ---------- */
+body,
+body:not(.agent-mode-open) {
+  background: var(--rl-bg) !important;
+  color: var(--rl-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  padding: 16px 20px 24px;
+}
+
+html.is-embedded body {
+  padding: 12px 16px 16px;
+}
+
+body::before,
+.panel::before {
+  display: none !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rl-border-strong) transparent;
+}
+
+::selection {
+  background: var(--rl-primary-soft);
+}
+
+.app.studio-layout {
+  padding: 0 !important;
+  max-width: 1480px;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px) !important;
+  gap: 16px !important;
+}
+
+.app.studio-layout .panel {
+  border-radius: 12px;
+  box-shadow: none !important;
+  backdrop-filter: none;
+}
+
+/* 左侧外框去掉，直接由各区块卡片组成 */
+.app.studio-layout .panel.workspace-panel {
+  padding: 0 !important;
+  gap: 16px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* ---------- 顶部工具条（原 hero） ---------- */
+.workspace-hero-top.studio-hero {
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px !important;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.studio-hero-copy {
+  order: 0;
+}
+
+.studio-hero-copy h1 {
+  margin: 0;
+  color: var(--rl-text);
+  font-size: 18px !important;
+  font-weight: 600;
+}
+
+html.is-embedded .studio-hero-copy {
+  display: none !important;
+}
+
+.workspace-nav {
+  order: 1;
+  flex: none;
+  display: inline-flex !important;
+  width: auto !important;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  background: var(--rl-surface);
+}
+
+.workspace-nav-btn {
+  position: relative;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 0 !important;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rl-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.workspace-nav-btn:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+.workspace-nav-btn.is-active {
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-text) !important;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--rl-border-strong);
+}
+
+/* 主题切换按钮：深色时显示太阳（点了切浅色），浅色时显示月亮 */
+.theme-toggle-btn .theme-icon-dark,
+:root[data-theme="light"] .theme-toggle-btn .theme-icon-light {
+  display: none;
+}
+
+:root[data-theme="light"] .theme-toggle-btn .theme-icon-dark {
+  display: inline-block;
+}
+
+/* 未登录锁定的入口：小圆点放在文字后面，不再压住文字 */
+.workspace-nav-btn.is-locked::after {
+  position: static !important;
+  flex: none;
+  width: 6px !important;
+  height: 6px !important;
+  margin-left: 2px;
+  background: var(--rl-warn) !important;
+  box-shadow: none !important;
+}
+
+.studio-hero-meta {
+  order: 2;
+  flex: 1 1 0;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  margin-left: auto;
+  display: flex !important;
+  gap: 8px !important;
+}
+
+.studio-status-card {
+  display: flex !important;
+  align-items: center;
+  flex: 0 1 auto;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 480px;
+  overflow: hidden;
+  height: 34px;
+  padding: 0 12px !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-surface) !important;
+  box-shadow: none !important;
+}
+
+.studio-status-label {
+  display: none !important;
+}
+
+.studio-status-card strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  color: var(--rl-text);
+  font-size: 13px !important;
+  font-weight: 600;
+}
+
+.studio-status-card strong::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rl-ok);
+  flex: none;
+}
+
+/* 空间不够时先截断后面的标签，平台名保持完整 */
+.studio-status-card strong {
+  flex: none;
+}
+
+.studio-status-tags {
+  display: flex !important;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 4px !important;
+  overflow: hidden;
+}
+
+.studio-status-tag {
+  flex: 0 0 auto;
+}
+
+.studio-status-tag {
+  min-height: 0 !important;
+  padding: 1px 6px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-muted) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.workspace-hero-tools {
+  gap: 8px !important;
+}
+
+.icon-action-btn,
+.history-more-menu > summary.icon-action-btn,
+.settings-open-btn,
+.announcement-trigger {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+  transform: none !important;
+}
+
+.icon-action-btn:hover,
+.icon-action-btn:focus-visible,
+.history-more-menu[open] > summary.icon-action-btn,
+.settings-open-btn:hover,
+.announcement-trigger:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+  border-color: var(--rl-border-strong) !important;
+}
+
+/* ---------- 区块卡片 ---------- */
+.generation-controls,
+.model-control-block {
+  background: transparent !important;
+}
+
+.surface-block,
+.prompt-studio-block,
+.upload-stage,
+.settings-stage,
+.advanced-tools {
+  padding: 16px !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 12px !important;
+  background: var(--rl-surface) !important;
+  box-shadow: none !important;
+}
+
+.section-kicker {
+  display: none !important;
+}
+
+.studio-section-heading.compact {
+  margin-bottom: 10px !important;
+}
+
+.studio-section-heading h2,
+.advanced-tools-heading strong,
+.output-panel-copy h2,
+.history-header h2 {
+  color: var(--rl-text);
+  font-size: 15px !important;
+  font-weight: 600;
+}
+
+label,
+.platform-param-field label {
+  color: var(--rl-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.muted,
+.studio-heading-side p,
+.platform-params-group-head span,
+.platform-params-group summary small {
+  color: var(--rl-muted) !important;
+}
+
+/* ---------- 表单控件 ---------- */
+input[type="text"],
+input[type="number"],
+input[type="url"],
+input[type="email"],
+input[type="password"],
+textarea,
+select {
+  background: var(--rl-input) !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 6px !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+  caret-color: var(--rl-primary);
+  transform: none !important;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="url"],
+input[type="email"],
+input[type="password"],
+select {
+  min-height: 34px !important;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+select {
+  padding-right: 32px !important;
+  background: var(--rl-input) var(--rl-chevron) no-repeat right 10px center / 14px 14px !important;
+}
+
+select option,
+select optgroup {
+  background: var(--rl-surface);
+  color: var(--rl-text);
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--rl-border-strong) !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--rl-primary) !important;
+  box-shadow: 0 0 0 3px var(--rl-primary-soft) !important;
+  outline: none;
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: var(--rl-muted) !important;
+}
+
+#prompt {
+  min-height: 168px !important;
+  padding: 12px !important;
+  border-radius: 8px !important;
+  font-family: inherit;
+  font-size: 14px !important;
+  line-height: 1.7 !important;
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--rl-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--rl-primary) !important;
+  border-radius: 6px !important;
+  background: var(--rl-primary) !important;
+  color: var(--rl-on-primary) !important;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+.btn:hover {
+  background: var(--rl-primary-hover) !important;
+  border-color: var(--rl-primary-hover) !important;
+}
+
+/* 次级按钮：中性描边 */
+.btn.btn-secondary,
+.btn.btn-quiet,
+.btn.output-clear-btn,
+.btn.canvas-transfer-btn,
+.btn.history-transfer-btn,
+.history-empty-actions .btn,
+.history-page-btn,
+.save-prompt-from-input-btn,
+.dialog-btn-cancel {
+  border: 1px solid var(--rl-border-strong) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.btn.btn-secondary:hover,
+.btn.btn-quiet:hover,
+.btn.output-clear-btn:hover,
+.btn.canvas-transfer-btn:hover,
+.btn.history-transfer-btn:hover,
+.history-empty-actions .btn:hover,
+.history-page-btn:hover,
+.save-prompt-from-input-btn:hover,
+.dialog-btn-cancel:hover {
+  background: var(--rl-hover) !important;
+}
+
+.btn.btn-quiet {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.btn.btn-danger,
+.btn.output-clear-btn:hover {
+  color: var(--rl-danger) !important;
+}
+
+.btn.btn-danger {
+  border-color: transparent !important;
+  background: var(--rl-danger-soft) !important;
+}
+
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prompt-buttons-container {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+
+.prompt-buttons-container > button,
+.save-prompt-from-input-btn,
+.optimize-prompt-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 32px !important;
+  padding: 0 14px !important;
+  border-radius: 6px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.optimize-prompt-btn {
+  border: 1px solid transparent !important;
+  background: var(--rl-warn-soft) !important;
+  color: var(--rl-warn) !important;
+}
+
+.optimize-prompt-btn:hover {
+  border-color: var(--rl-warn) !important;
+}
+
+.studio-run-btn,
+.btn.studio-run-btn {
+  width: 100%;
+  min-height: 42px !important;
+  margin-top: 12px;
+  border-radius: 8px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- 参考图上传 ---------- */
+#image {
+  width: 100%;
+  padding: 28px 14px !important;
+  border: 1px dashed var(--rl-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--rl-input) !important;
+  color: var(--rl-muted);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+#image:hover {
+  border-color: var(--rl-primary) !important;
+}
+
+#image::file-selector-button {
+  margin-right: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--rl-border-strong);
+  border-radius: 6px;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.thumb {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-surface-2) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- 平台参数 ---------- */
+.platform-params-group {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+
+.platform-params-group-head strong,
+.platform-params-group summary strong {
+  color: var(--rl-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 比例 / 清晰度点选按钮（ui-segmented.js 生成，原 select 隐藏但仍是数据源） */
+select.is-segmented {
+  display: none !important;
+}
+
+.platform-param-field#aspect-field:has(select.is-segmented) {
+  grid-column: 1 / -1;
+}
+
+.segmented-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.segmented-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rl-border);
+  border-radius: 6px;
+  background: var(--rl-input);
+  color: var(--rl-text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.segmented-option:hover:not(:disabled) {
+  border-color: var(--rl-border-strong);
+  color: var(--rl-text);
+}
+
+.segmented-option.is-active {
+  border-color: var(--rl-primary);
+  background: var(--rl-primary-soft);
+  color: var(--rl-primary);
+  font-weight: 600;
+}
+
+.segmented-option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.segmented-ratio-shape {
+  display: inline-block;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+
+.auto-upscale-toggle {
+  color: var(--rl-text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auto-upscale-switch {
+  background: var(--rl-border-strong) !important;
+  border-color: transparent !important;
+}
+
+.auto-upscale-switch::after {
+  background: #fff !important;
+}
+
+.auto-upscale-toggle input:checked + .auto-upscale-switch {
+  background: var(--rl-primary) !important;
+}
+
+.status {
+  border: 1px solid var(--rl-border);
+  border-radius: 6px !important;
+  background: var(--rl-input) !important;
+  color: var(--rl-muted);
+  font-size: 12px;
+}
+
+.platform-pending-box {
+  border-radius: 6px;
+  background: var(--rl-warn-soft);
+  color: var(--rl-warn);
+}
+
+/* ---------- 高级能力 ---------- */
+.advanced-tools-heading {
+  color: var(--rl-text);
+}
+
+.advanced-tool-btn,
+.advanced-tool-placeholder {
+  min-height: 64px !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-input) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.advanced-tool-btn:hover {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-hover) !important;
+}
+
+.advanced-tool-icon {
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+}
+
+.advanced-tool-btn small {
+  color: var(--rl-muted) !important;
+}
+
+/* ---------- 右侧输出栏：整体一张卡片，标签页在顶部 ---------- */
+.output-rail {
+  gap: 0 !important;
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  background: var(--rl-surface);
+  overflow: hidden;
+  /* 单栏布局时 .app 是定高的纵向 flex 滚动容器，overflow:hidden 会让本栏被压扁 */
+  flex-shrink: 0;
+  /* 只有「标签栏 + 当前面板」两行；覆盖 main.css 里旧的上下叠放两行布局 */
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+
+.output-rail-tabs {
+  display: flex;
+  gap: 20px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--rl-border);
+}
+
+.output-rail-tab {
+  appearance: none;
+  margin: 0;
+  padding: 13px 0 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--rl-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.output-rail-tab:hover {
+  color: var(--rl-text);
+}
+
+.output-rail-tab.is-active,
+.output-rail-tab[aria-selected="true"] {
+  border-bottom-color: var(--rl-primary);
+  color: var(--rl-text);
+  font-weight: 600;
+}
+
+.app.studio-layout .results-panel,
+.app.studio-layout .history-panel {
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 两个面板改为标签页切换，不再上下叠放：去掉旧的半屏高度上限，让面板撑满输出栏 */
+.app.studio-layout .results-panel,
+.app.studio-layout .history-panel {
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+.app.studio-layout .history-panel {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.output-panel-head,
+.history-header {
+  margin-bottom: 12px !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+
+/* 标签页已经写明「当前输出 / 历史记录」，这里不再重复标题 */
+.output-panel-copy {
+  display: none !important;
+}
+
+#result-count,
+#history-count {
+  color: var(--rl-muted);
+  font-size: 12px;
+}
+
+.output-panel-actions .btn,
+.history-header-actions .btn {
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+}
+
+.results-empty,
+.history-empty {
+  border: 1px dashed var(--rl-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--rl-input) !important;
+}
+
+.results-empty strong,
+.history-empty strong {
+  color: var(--rl-text);
+  font-weight: 600;
+}
+
+.results-empty .btn,
+.history-empty .btn {
+  min-height: 32px;
+}
+
+.history-more-content {
+  border: 1px solid var(--rl-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--rl-surface) !important;
+  box-shadow: var(--rl-shadow-pop) !important;
+}
+
+.history-more-content .btn {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--rl-text) !important;
+}
+
+.history-more-content .btn:hover {
+  background: var(--rl-hover) !important;
+}
+
+/* 结果卡片 / 历史卡片 */
+.result-card,
+.history-card {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-input) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.history-card:hover,
+.result-card:hover {
+  border-color: var(--rl-border-strong) !important;
+}
+
+.history-image-wrap {
+  background: var(--rl-surface-2) !important;
+}
+
+.history-card .prompt {
+  color: var(--rl-text-2) !important;
+}
+
+.history-card .action-btn,
+.history-card .save-prompt-btn {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 6px !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.history-card .action-btn:hover,
+.history-card .save-prompt-btn:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+.history-page-meta {
+  color: var(--rl-muted);
+}
+
+/* ---------- 移动端底部生成栏 ---------- */
+.mobile-generate-bar {
+  border-top: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.mobile-generate-copy strong {
+  color: var(--rl-text);
+}
+
+.mobile-generate-copy small {
+  color: var(--rl-muted);
+}
+
+/* ---------- 弹窗 ---------- */
+.settings-drawer-overlay,
+.dialog-overlay,
+.auth-modal-overlay,
+.app-dialog-overlay,
+.angle-modal-overlay {
+  background: var(--rl-overlay) !important;
+  backdrop-filter: none !important;
+}
+
+.settings-drawer,
+.dialog-content,
+.auth-modal,
+.app-dialog,
+.angle-modal {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 12px !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text);
+  box-shadow: var(--rl-shadow-pop) !important;
+}
+
+.settings-drawer .platform-meta-strip {
+  border: 0 !important;
+  border-bottom: 1px solid var(--rl-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.settings-drawer .platform-switcher-item.active {
+  border-color: var(--rl-primary) !important;
+  background: var(--rl-primary-soft) !important;
+}
+
+.settings-tab.is-active,
+.settings-tab[aria-selected="true"] {
+  color: var(--rl-text) !important;
+  border-color: var(--rl-primary) !important;
+}
+
+.auth-submit-btn {
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--rl-primary) !important;
+  color: var(--rl-on-primary) !important;
+  box-shadow: none !important;
+}
+
+.auth-submit-btn:hover {
+  background: var(--rl-primary-hover) !important;
+}
+
+.auth-switch-btn {
+  color: var(--rl-primary) !important;
+}
+
+.skip-to-content {
+  background: var(--rl-primary) !important;
+  color: var(--rl-on-primary) !important;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  .app.studio-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .studio-status-tags {
+    display: none !important;
+  }
+
+  /* 单栏时输出栏排在创作区下方，高度跟随内容，随页面一起滚动 */
+  .output-rail {
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  body,
+  body:not(.agent-mode-open) {
+    padding: 10px 10px 88px;
+  }
+
+  .workspace-hero-top.studio-hero {
+    flex-wrap: wrap;
+  }
+
+  .workspace-nav {
+    order: 3;
+    width: 100% !important;
+  }
+
+  .workspace-nav-btn {
+    flex: 1 1 0;
+    padding: 6px 4px;
+  }
+
+  .studio-hero-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .studio-status-card {
+    flex: 1 1 auto;
+  }
+}
+
+/* ============================================================
+   提示词库（prompt-library.css 按需加载、排在本文件之后，
+   所以这里统一加 :root[data-theme] 前缀提高优先级）
+   ============================================================ */
+:root[data-theme] #prompt-library-root,
+:root[data-theme] .prompt-library-workspace {
+  background: var(--rl-bg);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-header {
+  border-bottom: 1px solid var(--rl-border);
+  background: var(--rl-surface);
+  backdrop-filter: none;
+}
+
+:root[data-theme] .prompt-library-header h1,
+:root[data-theme] .prompt-library-detail h2,
+:root[data-theme] .prompt-library-target-picker h2,
+:root[data-theme] .prompt-library-choice h2 {
+  color: var(--rl-text);
+  font-weight: 600;
+}
+
+:root[data-theme] .prompt-library-back,
+:root[data-theme] .prompt-library-header-btn,
+:root[data-theme] .prompt-library-icon-btn,
+:root[data-theme] .prompt-library-choice-actions button,
+:root[data-theme] .prompt-library-choice-actions-secondary {
+  min-height: 34px;
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] .prompt-library-icon-btn {
+  width: 34px;
+  height: 34px;
+}
+
+:root[data-theme] .prompt-library-back:hover,
+:root[data-theme] .prompt-library-header-btn:hover,
+:root[data-theme] .prompt-library-icon-btn:hover,
+:root[data-theme] .prompt-library-choice-actions button:hover {
+  border-color: var(--rl-border-strong);
+  background: var(--rl-hover);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-choice-actions button.is-primary {
+  border-color: var(--rl-primary);
+  background: var(--rl-primary);
+  color: var(--rl-on-primary);
+}
+
+:root[data-theme] .prompt-library-count,
+:root[data-theme] .prompt-library-card-description,
+:root[data-theme] .prompt-library-detail-description,
+:root[data-theme] .prompt-library-load-more,
+:root[data-theme] .prompt-library-empty-state,
+:root[data-theme] .prompt-library-attribution,
+:root[data-theme] .prompt-library-attribution-note,
+:root[data-theme] .prompt-library-choice p,
+:root[data-theme] .prompt-library-target small,
+:root[data-theme] .prompt-library-cover-controls small,
+:root[data-theme] .prompt-library-card-secondary button {
+  color: var(--rl-muted);
+}
+
+:root[data-theme] .prompt-library-tabs {
+  border: 1px solid var(--rl-border);
+  background: var(--rl-surface);
+}
+
+:root[data-theme] .prompt-library-tab {
+  min-height: 32px;
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] .prompt-library-tab:hover {
+  background: var(--rl-hover);
+}
+
+:root[data-theme] .prompt-library-tab.is-active {
+  background: var(--rl-surface-2);
+  color: var(--rl-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--rl-border-strong);
+}
+
+:root[data-theme] .prompt-library-search {
+  min-height: 36px;
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  color: var(--rl-muted);
+}
+
+:root[data-theme] .prompt-library-search:focus-within {
+  border-color: var(--rl-primary);
+  box-shadow: 0 0 0 3px var(--rl-primary-soft);
+}
+
+:root[data-theme] .prompt-library-search input {
+  height: 34px;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] .prompt-library-search kbd {
+  border-color: var(--rl-border-strong);
+  color: var(--rl-muted);
+}
+
+:root[data-theme] .prompt-library-filters select {
+  min-height: 36px !important;
+  height: 36px;
+  border-radius: 8px !important;
+  background-color: var(--rl-surface) !important;
+}
+
+:root[data-theme] .prompt-library-card {
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  background: var(--rl-surface);
+  box-shadow: none;
+}
+
+:root[data-theme] .prompt-library-card:hover {
+  border-color: var(--rl-border-strong);
+}
+
+:root[data-theme] .prompt-library-image-frame,
+:root[data-theme] .prompt-library-detail-image,
+:root[data-theme] .prompt-library-cover-preview {
+  background: var(--rl-surface-2);
+}
+
+:root[data-theme] .prompt-library-card-title {
+  color: var(--rl-text);
+  font-weight: 600;
+}
+
+:root[data-theme] .prompt-library-card-title:hover,
+:root[data-theme] .prompt-library-card-secondary button:hover {
+  color: var(--rl-primary);
+}
+
+:root[data-theme] .prompt-library-source,
+:root[data-theme] .prompt-library-card-meta span,
+:root[data-theme] .prompt-library-tag,
+:root[data-theme] .prompt-library-detail-badges span {
+  background: var(--rl-surface-2);
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] .prompt-library-source.is-local { background: rgba(59, 196, 125, 0.12); color: var(--rl-ok); }
+:root[data-theme] .prompt-library-source.is-community { background: var(--rl-primary-soft); color: var(--rl-primary); }
+:root[data-theme] .prompt-library-source.is-public { background: var(--rl-warn-soft); color: var(--rl-warn); }
+
+:root[data-theme] .prompt-library-action {
+  min-height: 32px;
+  border: 1px solid var(--rl-border);
+  border-radius: 6px;
+  background: var(--rl-surface);
+  color: var(--rl-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+:root[data-theme] .prompt-library-action:hover {
+  border-color: var(--rl-border-strong);
+  background: var(--rl-hover);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-action.is-primary {
+  border-color: var(--rl-primary);
+  background: var(--rl-primary);
+  color: var(--rl-on-primary);
+}
+
+:root[data-theme] .prompt-library-action.is-primary:hover {
+  background: var(--rl-primary-hover);
+}
+
+:root[data-theme] .prompt-library-action.is-success {
+  border-color: var(--rl-ok);
+  background: rgba(59, 196, 125, 0.12);
+  color: var(--rl-ok);
+}
+
+:root[data-theme] .prompt-library-load-more-button,
+:root[data-theme] .prompt-library-image-retry {
+  border: 1px solid var(--rl-border-strong);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-load-more-button:hover,
+:root[data-theme] .prompt-library-image-retry:hover {
+  background: var(--rl-hover);
+  border-color: var(--rl-border-strong);
+}
+
+:root[data-theme] .prompt-library-image-status {
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+:root[data-theme] .prompt-library-empty-state svg,
+:root[data-theme] .prompt-library-cover-empty svg {
+  color: var(--rl-primary);
+}
+
+:root[data-theme] .prompt-library-error {
+  border-color: transparent;
+  background: var(--rl-warn-soft);
+  color: var(--rl-warn);
+}
+
+:root[data-theme] .prompt-library-error button {
+  border-color: var(--rl-warn);
+  color: var(--rl-warn);
+}
+
+:root[data-theme] .prompt-library-overlay {
+  background: var(--rl-overlay);
+}
+
+:root[data-theme] .prompt-library-detail,
+:root[data-theme] .prompt-library-target-picker,
+:root[data-theme] .prompt-library-choice,
+:root[data-theme] .prompt-library-local-editor {
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  box-shadow: var(--rl-shadow-pop);
+}
+
+:root[data-theme] .prompt-library-detail-head {
+  border-bottom-color: var(--rl-border);
+}
+
+:root[data-theme] .prompt-library-full-prompt {
+  border: 1px solid var(--rl-border);
+  background: var(--rl-input);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-checkbox,
+:root[data-theme] .prompt-library-form-grid label,
+:root[data-theme] .prompt-library-cover-field {
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] .prompt-library-attribution li {
+  border-top-color: var(--rl-border);
+}
+
+:root[data-theme] .prompt-library-attribution a {
+  color: var(--rl-primary);
+}
+
+:root[data-theme] .prompt-library-target {
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  background: var(--rl-input);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .prompt-library-target:hover {
+  border-color: var(--rl-primary);
+  background: var(--rl-primary-soft);
+}
+
+:root[data-theme] .prompt-library-target.is-new {
+  color: var(--rl-primary);
+}
+
+:root[data-theme] .prompt-library-cover-picker {
+  border-color: var(--rl-border-strong);
+  background: var(--rl-input);
+}
+
+:root[data-theme] .prompt-library-detail-check {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme] .prompt-library-notice {
+  border: 1px solid var(--rl-border-strong);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  box-shadow: var(--rl-shadow-pop);
+}
+
+:root[data-theme] .prompt-library-notice.is-danger {
+  border-color: var(--rl-danger);
+  background: var(--rl-surface);
+  color: var(--rl-danger);
+}
+
+/* 各子页面左上角「返回 Studio」按钮 */
+:root[data-theme] .workspace-return-nav.workspace-return-nav [data-workspace-back] {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 8px !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+}
+
+:root[data-theme] .workspace-return-nav.workspace-return-nav [data-workspace-back]:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+/* ============================================================
+   无限画布外壳（canvas-next.css 按需加载；画布本体在 iframe 里，
+   配色由 canvas-next/src 的主题文件负责）
+   ============================================================ */
+:root[data-theme] .canvas-next-shell,
+:root[data-theme] .canvas-next-frame {
+  background: var(--rl-bg);
+}
+
+:root[data-theme] .canvas-next-hostbar {
+  border-bottom: 1px solid var(--rl-border);
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  font-family: inherit;
+}
+
+:root[data-theme] .canvas-next-hostbar-kicker {
+  color: var(--rl-muted);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root[data-theme] .canvas-next-hostbar button {
+  border-radius: 8px;
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] .canvas-next-hostbar button:hover {
+  border-color: var(--rl-border);
+  background: var(--rl-hover);
+  color: var(--rl-text);
+}
+
+:root[data-theme] .canvas-next-hostbar button:focus-visible {
+  border-color: var(--rl-primary);
+  box-shadow: 0 0 0 2px var(--rl-primary-soft);
+}
+
+:root[data-theme] .canvas-next-hostbar .canvas-next-hostbar-back {
+  border-color: var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+  font-weight: 500;
+}
+
+:root[data-theme] .canvas-next-hostbar .canvas-next-hostbar-back:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] .canvas-next-hostbar-menu {
+  border: 1px solid var(--rl-border-strong);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  box-shadow: var(--rl-shadow-pop);
+}
+
+:root[data-theme] .canvas-next-hostbar-menu button {
+  color: var(--rl-text);
+}
+
+:root[data-theme] .canvas-next-status {
+  border: 1px solid var(--rl-border-strong);
+  border-radius: 8px;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  box-shadow: var(--rl-shadow-pop);
+}
+
+:root[data-theme] .canvas-next-status[data-tone="danger"] {
+  border-color: var(--rl-danger);
+  background: var(--rl-surface);
+  color: var(--rl-danger);
+}
+
+/* ============================================================
+   Agent 工作台（agent.css 按需加载；ui-polish.css 里另有两三轮
+   body.agent-mode-open 的配色，这里统一用 :root[data-theme] 前缀接管）
+   ============================================================ */
+:root[data-theme] body.agent-mode-open {
+  background: var(--rl-bg) !important;
+  color: var(--rl-text);
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace {
+  background: var(--rl-bg) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+}
+
+/* 顶栏 / 左栏 / 右栏：表面色 + 细分隔线 */
+:root[data-theme] body.agent-mode-open .agent-workspace-nav,
+:root[data-theme] body.agent-mode-open .agent-sidebar,
+:root[data-theme] body.agent-mode-open .agent-sidepane,
+:root[data-theme] body.agent-mode-open .agent-main-header {
+  background: var(--rl-surface) !important;
+  border-color: var(--rl-border) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace-nav {
+  border-bottom: 1px solid var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidebar {
+  border-right: 1px solid var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidepane {
+  border-left: 1px solid var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-main,
+:root[data-theme] body.agent-mode-open .agent-messages,
+:root[data-theme] body.agent-mode-open .agent-input-bar {
+  background: var(--rl-bg) !important;
+  border-color: var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status {
+  background: var(--rl-bg) !important;
+  border-bottom: 1px solid var(--rl-border) !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status::before {
+  box-shadow: 0 0 0 3px var(--rl-primary-soft) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace-title,
+:root[data-theme] body.agent-mode-open .agent-main-title,
+:root[data-theme] body.agent-mode-open .agent-sidebar-head strong,
+:root[data-theme] body.agent-mode-open .agent-sidecard h3,
+:root[data-theme] body.agent-mode-open .agent-empty-copy strong {
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidebar-copy,
+:root[data-theme] body.agent-mode-open .agent-main-kicker,
+:root[data-theme] body.agent-mode-open .agent-sidecard-kicker,
+:root[data-theme] body.agent-mode-open .agent-sidecard-copy,
+:root[data-theme] body.agent-mode-open .agent-empty-copy p,
+:root[data-theme] body.agent-mode-open .agent-context-turns-label,
+:root[data-theme] body.agent-mode-open .agent-model-label,
+:root[data-theme] body.agent-mode-open .agent-proposal-results-title,
+:root[data-theme] body.agent-mode-open .agent-proposal-result-card span,
+:root[data-theme] body.agent-mode-open .agent-msg-attachment span,
+:root[data-theme] body.agent-mode-open .agent-recent-meta,
+:root[data-theme] body.agent-mode-open .agent-reference-card span {
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-field,
+:root[data-theme] body.agent-mode-open .agent-proposal-row label,
+:root[data-theme] body.agent-mode-open .agent-proposal-control,
+:root[data-theme] body.agent-mode-open .agent-proposal-summary-text,
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced > summary,
+:root[data-theme] body.agent-mode-open .agent-context-turns,
+:root[data-theme] body.agent-mode-open .agent-context-turns-value {
+  color: var(--rl-text-2) !important;
+}
+
+/* 按钮 */
+:root[data-theme] body.agent-mode-open .agent-btn,
+:root[data-theme] body.agent-mode-open .agent-icon-btn,
+:root[data-theme] body.agent-mode-open .agent-export,
+:root[data-theme] body.agent-mode-open .agent-close,
+:root[data-theme] body.agent-mode-open .agent-workspace-nav .agent-close,
+:root[data-theme] body.agent-mode-open .agent-websearch,
+:root[data-theme] body.agent-mode-open .agent-refresh-assets,
+:root[data-theme] body.agent-mode-open .agent-reference-action-btn,
+:root[data-theme] body.agent-mode-open .agent-proposal-collapse,
+:root[data-theme] body.agent-mode-open .agent-recent-canvas-btn {
+  border: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-btn:hover,
+:root[data-theme] body.agent-mode-open .agent-icon-btn:hover,
+:root[data-theme] body.agent-mode-open .agent-export:hover,
+:root[data-theme] body.agent-mode-open .agent-close:hover,
+:root[data-theme] body.agent-mode-open .agent-refresh-assets:hover,
+:root[data-theme] body.agent-mode-open .agent-reference-action-btn:hover,
+:root[data-theme] body.agent-mode-open .agent-proposal-collapse:hover,
+:root[data-theme] body.agent-mode-open .agent-recent-canvas-btn:hover {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-btn-primary,
+:root[data-theme] body.agent-mode-open .agent-send,
+:root[data-theme] body.agent-mode-open .agent-recent-ref-btn,
+:root[data-theme] body.agent-mode-open .agent-proposal-card .agent-prop-confirm {
+  border: 1px solid var(--rl-primary) !important;
+  background: var(--rl-primary) !important;
+  color: var(--rl-on-primary) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-btn-primary:hover,
+:root[data-theme] body.agent-mode-open .agent-send:hover,
+:root[data-theme] body.agent-mode-open .agent-recent-ref-btn:hover,
+:root[data-theme] body.agent-mode-open .agent-proposal-card .agent-prop-confirm:hover {
+  border-color: var(--rl-primary-hover) !important;
+  background: var(--rl-primary-hover) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-abort {
+  border: 1px solid transparent !important;
+  background: var(--rl-danger-soft) !important;
+  color: var(--rl-danger) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-websearch.is-on {
+  border-color: var(--rl-primary) !important;
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-websearch-track {
+  background: var(--rl-border-strong) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-websearch-input:checked + .agent-websearch-track {
+  background: var(--rl-primary) !important;
+}
+
+/* 会话列表 */
+:root[data-theme] body.agent-mode-open .agent-agent-item {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--rl-text-2) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-item:hover,
+:root[data-theme] body.agent-mode-open .agent-agent-item:focus-visible {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-item.is-active {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-text) !important;
+}
+
+/* 输入类控件 */
+:root[data-theme] body.agent-mode-open .agent-session-search,
+:root[data-theme] body.agent-mode-open .agent-prompt-search,
+:root[data-theme] body.agent-mode-open .agent-task-filter,
+:root[data-theme] body.agent-mode-open .agent-session-rename-input,
+:root[data-theme] body.agent-mode-open .agent-model-control,
+:root[data-theme] body.agent-mode-open .agent-context-turns,
+:root[data-theme] body.agent-mode-open .agent-scope-wrap,
+:root[data-theme] body.agent-mode-open .agent-proposal-prompt,
+:root[data-theme] body.agent-mode-open .agent-proposal-row select,
+:root[data-theme] body.agent-mode-open .agent-proposal-row input,
+:root[data-theme] body.agent-mode-open .agent-proposal-control select {
+  border: 1px solid var(--rl-border) !important;
+  background-color: var(--rl-input) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns-select,
+:root[data-theme] body.agent-mode-open .agent-model-select {
+  border-color: var(--rl-border) !important;
+  background-color: var(--rl-input) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap {
+  border: 1px solid var(--rl-border-strong) !important;
+  border-radius: 12px !important;
+  background: var(--rl-surface) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap:focus-within {
+  border-color: var(--rl-primary) !important;
+  box-shadow: 0 0 0 3px var(--rl-primary-soft) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap .agent-input,
+:root[data-theme] body.agent-mode-open .agent-input {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace select option {
+  background: var(--rl-surface);
+  color: var(--rl-text);
+}
+
+/* 消息 */
+:root[data-theme] body.agent-mode-open .agent-msg {
+  border: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-user {
+  border-color: transparent !important;
+  background: var(--rl-primary-soft) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text pre,
+:root[data-theme] body.agent-mode-open .agent-msg-text code {
+  border-color: var(--rl-border) !important;
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text hr,
+:root[data-theme] body.agent-mode-open .agent-msg-text table,
+:root[data-theme] body.agent-mode-open .agent-msg-text th,
+:root[data-theme] body.agent-mode-open .agent-msg-text td {
+  border-color: var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-attachment,
+:root[data-theme] body.agent-mode-open .agent-attach-chip,
+:root[data-theme] body.agent-mode-open .agent-context-note {
+  border: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-text-2) !important;
+}
+
+/* 空状态 */
+:root[data-theme] body.agent-mode-open .agent-empty-mark {
+  border: 1px solid transparent !important;
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-starter {
+  border: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text-2) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-starter:hover,
+:root[data-theme] body.agent-mode-open .agent-starter:focus-visible {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+/* 右侧栏 */
+:root[data-theme] body.agent-mode-open .agent-sidecard {
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 12px !important;
+  background: var(--rl-bg) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-side-tab {
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-side-tab:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-side-tab.is-active,
+:root[data-theme] body.agent-mode-open .agent-side-tab[aria-selected="true"] {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-surface-2) !important;
+  color: var(--rl-text) !important;
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reference-card,
+:root[data-theme] body.agent-mode-open .agent-recent-card,
+:root[data-theme] body.agent-mode-open .agent-task-item,
+:root[data-theme] body.agent-mode-open .agent-prompt-item,
+:root[data-theme] body.agent-mode-open .agent-proposal-result-card {
+  border: 1px solid var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reference-card:hover,
+:root[data-theme] body.agent-mode-open .agent-recent-card:hover,
+:root[data-theme] body.agent-mode-open .agent-task-item:hover,
+:root[data-theme] body.agent-mode-open .agent-prompt-item:hover,
+:root[data-theme] body.agent-mode-open .agent-proposal-result-card:hover {
+  border-color: var(--rl-border-strong) !important;
+  background: var(--rl-hover) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reference-card.is-selected {
+  border-color: var(--rl-primary) !important;
+  box-shadow: 0 0 0 2px var(--rl-primary-soft) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-result-card img {
+  background: var(--rl-surface-2) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-state {
+  border: 1px dashed var(--rl-border-strong) !important;
+  background: transparent !important;
+  color: var(--rl-muted) !important;
+}
+
+/* 生图方案卡片 */
+:root[data-theme] body.agent-mode-open .agent-proposal-card {
+  border: 1px solid var(--rl-border-strong) !important;
+  background: var(--rl-surface) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-head {
+  border-bottom-color: var(--rl-border) !important;
+  background: var(--rl-surface-2) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-status {
+  border-color: transparent !important;
+  background: rgba(59, 196, 125, 0.12) !important;
+  color: var(--rl-ok) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced {
+  border-color: var(--rl-border) !important;
+  background: transparent !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-footer,
+:root[data-theme] body.agent-mode-open .agent-proposal-results {
+  border-top-color: var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-item.is-generating .agent-task-state,
+:root[data-theme] body.agent-mode-open .agent-proposal-card[data-execution-state="generating"] .agent-proposal-status {
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-mobile-backdrop {
+  background: var(--rl-overlay) !important;
+}
+
+/* ============================================================
+   Agent 布局统一：尺寸、圆角、控件高度对齐主站
+   （ui-polish.css 里几轮旧布局互相覆盖，这里作为最终来源）
+   ============================================================ */
+:root[data-theme] body.agent-mode-open .agent-workspace {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* 统一去掉旧样式里的悬停上浮和投影 */
+:root[data-theme] body.agent-mode-open .agent-workspace :is(.agent-btn, .agent-btn-primary, .agent-icon-btn):hover {
+  transform: none !important;
+}
+
+/* ---------- 顶栏 ---------- */
+:root[data-theme] body.agent-mode-open .agent-workspace-nav {
+  gap: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace-nav [data-workspace-back] {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  font: 500 13px/1 inherit !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace-title {
+  color: var(--rl-text) !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-workspace-actions .agent-icon-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  flex-basis: 34px;
+  border-radius: 8px;
+}
+
+/* ---------- 左侧会话栏 ---------- */
+:root[data-theme] body.agent-mode-open .agent-sidebar {
+  gap: 10px;
+  padding: 14px 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidebar-head {
+  min-height: 24px;
+  padding: 0 4px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidebar-head strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-new {
+  min-height: 36px !important;
+  height: 36px;
+  border-radius: 8px !important;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-search,
+:root[data-theme] body.agent-mode-open .agent-prompt-search {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--rl-muted) !important;
+  font-size: 13px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-search:focus-within,
+:root[data-theme] body.agent-mode-open .agent-prompt-search:focus-within {
+  border-color: var(--rl-primary) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-search input,
+:root[data-theme] body.agent-mode-open .agent-prompt-search input {
+  color: var(--rl-text);
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-search input::placeholder,
+:root[data-theme] body.agent-mode-open .agent-prompt-search input::placeholder,
+:root[data-theme] body.agent-mode-open .agent-input::placeholder {
+  color: var(--rl-muted);
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-list {
+  gap: 2px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-item {
+  min-height: 36px;
+  padding: 0 6px 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* 当前会话：与主站导航一致，用主色浅底 + 主色文字 */
+:root[data-theme] body.agent-mode-open .agent-agent-item.is-active {
+  border-color: transparent !important;
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-item .agent-dot {
+  display: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-actions .agent-icon-btn {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex-basis: 24px;
+  border: 0 !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-session-actions .agent-icon-btn:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-agent-item.is-active .agent-session-actions .agent-icon-btn:hover {
+  background: var(--rl-primary-soft) !important;
+  color: var(--rl-primary) !important;
+}
+
+/* 只在悬停/聚焦时显示操作按钮，当前会话也一样，避免列表杂乱 */
+:root[data-theme] body.agent-mode-open .agent-agent-item.is-active:not(:hover):not(:focus-within) .agent-session-actions {
+  opacity: 0;
+}
+
+/* ---------- 对话区标题栏：参考 Codex / Claude，和消息区同底色、无分隔线 ---------- */
+:root[data-theme] body.agent-mode-open .agent-main-header {
+  flex: 0 0 auto;
+  min-height: 52px;
+  padding: 8px 14px 8px 22px;
+  gap: 4px;
+  border-bottom: 0 !important;
+  background: var(--rl-bg) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-main-kicker,
+:root[data-theme] body.agent-mode-open .agent-sidecard-kicker {
+  display: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-main-title {
+  color: var(--rl-text-2) !important;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-toolbar,
+:root[data-theme] body.agent-mode-open .agent-main-actions {
+  gap: 4px;
+}
+
+/* 轮数 / 模型：无边框的轻量下拉，悬停才出底色 */
+:root[data-theme] body.agent-mode-open .agent-context-turns,
+:root[data-theme] body.agent-mode-open .agent-model-control {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 32px;
+  min-height: 32px !important;
+  padding: 0 0 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns:hover,
+:root[data-theme] body.agent-mode-open .agent-model-control:hover {
+  background: var(--rl-hover) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns:focus-within,
+:root[data-theme] body.agent-mode-open .agent-model-control:focus-within {
+  background: var(--rl-hover) !important;
+  box-shadow: 0 0 0 2px var(--rl-primary-soft) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns-label,
+:root[data-theme] body.agent-mode-open .agent-model-label {
+  flex: none;
+  padding-right: 2px;
+  color: var(--rl-muted) !important;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns-select,
+:root[data-theme] body.agent-mode-open .agent-model-select {
+  box-sizing: border-box;
+  width: auto !important;
+  min-width: 0;
+  max-width: 220px;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 28px 0 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0;
+  background: transparent var(--rl-chevron) no-repeat right 9px center / 14px 14px !important;
+  color: var(--rl-text-2) !important;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-context-turns-select:focus-visible,
+:root[data-theme] body.agent-mode-open .agent-model-select:focus-visible {
+  outline: 0;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-export {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-export:hover {
+  background: var(--rl-hover) !important;
+  color: var(--rl-text) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-export svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- 状态条：空闲时收起（视觉隐藏，保留读屏播报） ---------- */
+:root[data-theme] body.agent-mode-open .agent-status {
+  min-height: 0;
+  padding: 4px max(22px, calc((100% - 760px) / 2));
+  border-bottom: 0 !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status::before {
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  background: var(--rl-primary) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status.is-error {
+  color: var(--rl-danger) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status.is-error::before {
+  background: var(--rl-danger) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-status.is-idle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- 消息流：参考 Codex / Claude，居中单栏 ---------- */
+:root[data-theme] body.agent-mode-open .agent-messages {
+  gap: 28px;
+  padding: 20px max(22px, calc((100% - 760px) / 2)) 32px !important;
+  scrollbar-gutter: auto;
+}
+
+/* 回复：不套气泡，直接排版在背景上 */
+:root[data-theme] body.agent-mode-open .agent-msg {
+  max-width: 100%;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--rl-text) !important;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* 提问：右对齐的浅灰圆角气泡 */
+:root[data-theme] body.agent-mode-open .agent-msg-user {
+  max-width: min(560px, 80%);
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: var(--rl-surface-2) !important;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+/* 浅色背景本身偏灰，气泡要再深一档才分得出来 */
+:root[data-theme="light"] body.agent-mode-open .agent-msg-user {
+  background: #e8eaee !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-user + .agent-msg-assistant {
+  margin-top: -4px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg.is-generating .agent-msg-text {
+  color: var(--rl-muted);
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text p,
+:root[data-theme] body.agent-mode-open .agent-msg-text ul,
+:root[data-theme] body.agent-mode-open .agent-msg-text ol,
+:root[data-theme] body.agent-mode-open .agent-msg-text blockquote,
+:root[data-theme] body.agent-mode-open .agent-msg-text pre {
+  margin: 0 0 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text > :last-child {
+  margin-bottom: 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text :is(h1, h2, h3, h4) {
+  margin: 22px 0 10px;
+  color: var(--rl-text);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text > :is(h1, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text h1 { font-size: 20px; }
+:root[data-theme] body.agent-mode-open .agent-msg-text h2 { font-size: 18px; }
+:root[data-theme] body.agent-mode-open .agent-msg-text :is(h3, h4) { font-size: 16px; }
+
+:root[data-theme] body.agent-mode-open .agent-msg-text :is(strong, b) {
+  color: var(--rl-text);
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text :is(ul, ol) {
+  padding-left: 22px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text li + li {
+  margin-top: 4px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text li::marker {
+  color: var(--rl-muted);
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--rl-border-strong);
+  color: var(--rl-text-2);
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.88em;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text pre {
+  padding: 12px 14px !important;
+  border: 1px solid var(--rl-border);
+  border-radius: 10px !important;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text pre code {
+  padding: 0;
+  background: transparent !important;
+  font-size: inherit;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--rl-border);
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-attachments {
+  justify-content: flex-end;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-attachment {
+  border-radius: 10px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources {
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0 !important;
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources li a {
+  display: inline-block;
+  max-width: 240px;
+  padding: 3px 10px;
+  border: 1px solid var(--rl-border);
+  border-radius: 999px;
+  overflow: hidden;
+  color: var(--rl-text-2) !important;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources li a:hover {
+  border-color: var(--rl-border-strong);
+  background: var(--rl-hover);
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources > strong {
+  color: var(--rl-muted);
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-msg-text a,
+:root[data-theme] body.agent-mode-open .agent-sources a {
+  color: var(--rl-primary) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sources {
+  border-top-color: var(--rl-border) !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reasoning {
+  margin-top: 8px;
+  color: var(--rl-muted);
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reasoning summary {
+  cursor: pointer;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reasoning pre {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--rl-surface-2);
+  white-space: pre-wrap;
+}
+
+/* ---------- 生图方案卡片 ---------- */
+:root[data-theme] body.agent-mode-open .agent-proposal-card {
+  align-self: stretch;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: -12px;
+  border-color: var(--rl-border) !important;
+  border-radius: 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-head {
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px 12px 0 0;
+  background: transparent !important;
+}
+
+/* 「待确认提案」和右侧状态标签重复，只保留状态标签 */
+:root[data-theme] body.agent-mode-open .agent-proposal-kicker {
+  display: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-kind-title {
+  color: var(--rl-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-status {
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-collapse {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 6px !important;
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-body {
+  gap: 12px;
+  padding: 14px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-field,
+:root[data-theme] body.agent-mode-open .agent-proposal-control {
+  gap: 6px;
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-field > span,
+:root[data-theme] body.agent-mode-open .agent-proposal-control-label {
+  color: var(--rl-muted) !important;
+  opacity: 1;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-prompt {
+  min-height: 76px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-row {
+  gap: 10px;
+}
+
+/* 下拉框只保留一个箭头 */
+:root[data-theme] body.agent-mode-open .agent-proposal-card select,
+:root[data-theme] body.agent-mode-open .agent-task-filter {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  padding-right: 30px !important;
+  background-image: var(--rl-chevron) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px 14px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-card :is(select, input) {
+  min-height: 34px;
+  height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-card :is(select, input, textarea):focus,
+:root[data-theme] body.agent-mode-open .agent-task-filter:focus {
+  border-color: var(--rl-primary) !important;
+  outline: 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced {
+  border-radius: 8px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced > summary {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced-title {
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced-hint,
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced > summary::after {
+  color: var(--rl-muted);
+  opacity: 1;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-advanced-body {
+  padding: 2px 12px 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-footer,
+:root[data-theme] body.agent-mode-open .agent-proposal-collapsed-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px !important;
+  border-top: 1px solid var(--rl-border) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-card.is-collapsed .agent-proposal-collapsed-actions {
+  border-top: 0 !important;
+  padding-top: 4px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-actions {
+  margin: 0;
+  gap: 8px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-card .agent-prop-confirm,
+:root[data-theme] body.agent-mode-open .agent-prop-cancel {
+  min-height: 32px !important;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px !important;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-state,
+:root[data-theme] body.agent-mode-open .agent-proposal-progress {
+  color: var(--rl-muted);
+  font-size: 12px;
+  opacity: 1;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-summary {
+  padding: 0 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-summary-label {
+  color: var(--rl-muted);
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-results {
+  padding: 12px 14px 4px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-proposal-result-card {
+  border-radius: 8px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-result-actions .agent-icon-btn,
+:root[data-theme] body.agent-mode-open .agent-reference-actions .agent-icon-btn {
+  border-radius: 6px;
+}
+
+/* ---------- 输入框：参考 Codex / Claude 的悬浮圆角卡片 ---------- */
+:root[data-theme] body.agent-mode-open .agent-input-bar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 760px) !important;
+  justify-content: center;
+  gap: 0 !important;
+  padding: 4px max(22px, calc((100% - 760px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 0 !important;
+}
+
+/* 消息滚到输入框上方时渐隐，不再被硬切 */
+:root[data-theme] body.agent-mode-open .agent-input-bar {
+  position: relative;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 28px;
+  background: linear-gradient(to bottom, transparent, var(--rl-bg));
+  pointer-events: none;
+}
+
+/* 快捷键提示放在输入框下方，占位文字就可以更简洁 */
+:root[data-theme] body.agent-mode-open .agent-input-bar::after {
+  content: "Enter 发送 · Shift + Enter 换行";
+  grid-column: 1;
+  grid-row: 2;
+  padding-top: 8px;
+  color: var(--rl-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap {
+  grid-column: 1 !important;
+  grid-row: 1;
+  display: block !important;
+  min-width: 0;
+  padding: 0 !important;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 22px !important;
+  background: var(--rl-surface) !important;
+  box-shadow: 0 6px 24px rgba(15, 18, 24, 0.06) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:root[data-theme="dark"] body.agent-mode-open .agent-input-wrap {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap:focus-within {
+  border-color: var(--rl-border-strong) !important;
+  box-shadow: 0 8px 28px rgba(15, 18, 24, 0.1) !important;
+}
+
+:root[data-theme="dark"] body.agent-mode-open .agent-input-wrap:focus-within {
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-attach-strip:not([hidden]) {
+  margin: 0;
+  padding: 12px 14px 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-attach-chip {
+  border-radius: 10px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-input-wrap .agent-input,
+:root[data-theme] body.agent-mode-open .agent-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 96px !important;
+  max-height: 240px;
+  padding: 16px 18px 54px !important;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: transparent !important;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: none !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-model-control {
+  position: absolute !important;
+  inset: auto auto 10px 10px !important;
+  height: 32px;
+  min-height: 32px !important;
+  max-width: calc(100% - 70px) !important;
+  border-radius: 10px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-model-label {
+  display: none;
+}
+
+:root[data-theme] body.agent-mode-open .agent-model-control .agent-model-select {
+  padding-left: 0 !important;
+  color: var(--rl-muted) !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-model-control:hover .agent-model-select {
+  color: var(--rl-text) !important;
+}
+
+/* 发送 / 停止：右下角的圆形反色按钮 */
+:root[data-theme] body.agent-mode-open .agent-send,
+:root[data-theme] body.agent-mode-open .agent-abort {
+  grid-column: 1 !important;
+  grid-row: 1;
+  z-index: 1;
+  justify-self: end;
+  align-self: end;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 11px 11px 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--rl-text) !important;
+  color: var(--rl-bg) !important;
+  transition: opacity 0.15s ease;
+}
+
+:root[data-theme] body.agent-mode-open .agent-send:hover,
+:root[data-theme] body.agent-mode-open .agent-abort:hover {
+  border: 0 !important;
+  background: var(--rl-text) !important;
+  opacity: 0.82;
+}
+
+:root[data-theme] body.agent-mode-open .agent-send svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+
+:root[data-theme] body.agent-mode-open .agent-abort svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+:root[data-theme] body.agent-mode-open .agent-send:disabled {
+  opacity: 0.3;
+}
+
+/* ---------- 空会话：大标题 + 圆角快捷建议 ---------- */
+:root[data-theme] body.agent-mode-open .agent-empty-conversation {
+  gap: 14px;
+  padding-bottom: 8vh;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-mark {
+  width: 40px;
+  height: 40px;
+  border: 0 !important;
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-copy {
+  gap: 8px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-copy strong {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-copy p {
+  max-width: none;
+  color: var(--rl-muted) !important;
+  font-size: 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-starter-list {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-starter {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: transparent !important;
+  font-size: 13px;
+}
+
+/* ---------- 右侧工具栏：标签用分段控件，内容不再套卡片 ---------- */
+:root[data-theme] body.agent-mode-open .agent-sidepane {
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidepane-tabs {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rl-border);
+  border-radius: 8px;
+  background: var(--rl-bg);
+}
+
+:root[data-theme] body.agent-mode-open .agent-side-tab {
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+:root[data-theme] body.agent-mode-open .agent-side-tab.is-active,
+:root[data-theme] body.agent-mode-open .agent-side-tab[aria-selected="true"] {
+  border-color: var(--rl-border) !important;
+  background: var(--rl-surface) !important;
+  color: var(--rl-text) !important;
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidecard {
+  gap: 10px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidecard-head {
+  min-height: 30px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-sidecard h3 {
+  margin: 0;
+  color: var(--rl-text-2) !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:root[data-theme] body.agent-mode-open .agent-refresh-assets {
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  flex-basis: 28px;
+  border-radius: 6px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-refresh-assets svg {
+  width: 15px;
+  height: 15px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-filter {
+  box-sizing: border-box;
+  width: auto;
+  max-width: 110px;
+  height: 28px;
+  padding-left: 10px;
+  border: 1px solid var(--rl-border) !important;
+  border-radius: 6px;
+  background-color: var(--rl-input) !important;
+  color: var(--rl-text-2) !important;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+:root[data-theme] body.agent-mode-open .agent-empty-state {
+  min-height: 88px;
+  border-radius: 8px !important;
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reference-card,
+:root[data-theme] body.agent-mode-open .agent-recent-card {
+  border-radius: 8px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-reference-action-btn,
+:root[data-theme] body.agent-mode-open .agent-recent-ref-btn,
+:root[data-theme] body.agent-mode-open .agent-recent-canvas-btn {
+  min-height: 26px;
+  border-radius: 6px !important;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-item,
+:root[data-theme] body.agent-mode-open .agent-prompt-item {
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 8px !important;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-item strong,
+:root[data-theme] body.agent-mode-open .agent-prompt-item strong {
+  color: var(--rl-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-state,
+:root[data-theme] body.agent-mode-open .agent-task-item small,
+:root[data-theme] body.agent-mode-open .agent-prompt-item span {
+  color: var(--rl-muted);
+  font-size: 12px;
+}
+
+:root[data-theme] body.agent-mode-open .agent-task-item.is-completed .agent-task-state { color: var(--rl-ok); }
+:root[data-theme] body.agent-mode-open .agent-task-item:is(.is-interrupted, .is-cancelled) .agent-task-state { color: var(--rl-warn); }
+:root[data-theme] body.agent-mode-open .agent-task-item.is-failed .agent-task-state { color: var(--rl-danger); }
+:root[data-theme] body.agent-mode-open .agent-proposal-card[data-execution-state="completed"] .agent-proposal-status { color: var(--rl-ok) !important; }
+:root[data-theme] body.agent-mode-open .agent-proposal-card[data-execution-state="interrupted"] .agent-proposal-status { background: var(--rl-warn-soft) !important; color: var(--rl-warn) !important; }
+:root[data-theme] body.agent-mode-open .agent-proposal-card[data-execution-state="failed"] .agent-proposal-status { background: var(--rl-danger-soft) !important; color: var(--rl-danger) !important; }
+
+:root[data-theme] body.agent-mode-open .agent-image-note { color: var(--rl-warn) !important; }
+:root[data-theme] body.agent-mode-open .agent-image-caption { border-top-color: var(--rl-border) !important; color: var(--rl-muted) !important; }
+
+:root[data-theme] body.agent-mode-open .agent-sidepane-mobile-head strong {
+  color: var(--rl-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 900px) {
+  /* 联网开关去掉后工具栏只剩轮数，标题栏收成一行 */
+  :root[data-theme] body.agent-mode-open .agent-main-header {
+    min-height: 48px;
+    padding: 6px 8px 6px 14px;
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-areas: "heading toolbar actions" !important;
+    grid-template-rows: auto !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-input-bar::after {
+    display: none;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-messages {
+    padding: 16px 12px;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-msg {
+    max-width: 90%;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-proposal-card {
+    max-width: 100% !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-input-bar {
+    padding: 6px 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-input-wrap .agent-input,
+  :root[data-theme] body.agent-mode-open .agent-input {
+    min-height: 96px !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-sidepane {
+    background: var(--rl-surface) !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-sidepane-mobile-head {
+    min-height: 36px;
+  }
+
+  /* 触屏上会话操作按钮常显 */
+  :root[data-theme] body.agent-mode-open .agent-agent-item .agent-session-actions {
+    opacity: 1 !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-session-actions .agent-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 440px) {
+  :root[data-theme] body.agent-mode-open .agent-context-turns-label {
+    display: none;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-context-turns {
+    padding-left: 2px !important;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-model-select {
+    max-width: 180px;
+  }
+
+  :root[data-theme] body.agent-mode-open .agent-proposal-row {
+    grid-template-columns: 1fr;
+  }
+}

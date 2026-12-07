@@ -69,8 +69,8 @@
 
       const _appScriptSrc = document.currentScript?.src || '';
       const _appBase = _appScriptSrc ? new URL('./', _appScriptSrc).href : new URL('./', location.href).href;
-      const _assetVersion = '20260928-2';
-      const _canvasWorkspaceModulePath = 'canvas/canvas-next-host.js?v=20260928-2';
+      const _assetVersion = '20261207-7';
+      const _canvasWorkspaceModulePath = 'canvas/canvas-next-host.js?v=20261107-1';
       const _agentUiUrl = new URL(`agent/agent-ui.js?v=${_assetVersion}`, _appBase).href;
 
       function showUiError(message) {
@@ -209,8 +209,6 @@
       });
       document.querySelectorAll('[data-open-agent]').forEach(button => {
         button.addEventListener('click', async () => {
-          const allowed = await window.AuthGate?.requireMembership?.('Agent');
-          if (!allowed) return;
           openAgentFromWorkspace();
         });
       });
@@ -365,7 +363,6 @@
       }
 
       function isAutoUpscaleEnabled() {
-        if (window.AuthGate?.canUseUpscale && !window.AuthGate.canUseUpscale()) return false;
         return localStorage.getItem(AUTO_UPSCALE_KEY) === '1';
       }
 
@@ -2193,6 +2190,7 @@
           panel.classList.toggle('is-active', active);
           if (active) panel.scrollTop = 0;
         });
+        if (next === 'cloud') window.CloudGallery?.open?.();
       }
 
       function showSettingsDiscardConfirm() {
@@ -2228,6 +2226,7 @@
         const backgroundTargets = [
           document.querySelector('.app'),
           document.getElementById('main-content'),
+          document.getElementById('conversation-studio'),
           document.querySelector('.skip-to-content')
         ].filter(Boolean);
         backgroundTargets.forEach(target => {
@@ -2266,6 +2265,7 @@
         setSettingsBackgroundInert(false);
         settingsFocusReturn?.focus?.();
         settingsFocusReturn = null;
+        window.CreativeWorkspace?.refreshManual();
       }
 
       function openSettingsDrawer() {
@@ -3582,6 +3582,7 @@
       }
 
       function setStudioPromptContent(content, options = {}) {
+        if (window.CreativeWorkspace?.active) return window.CreativeWorkspace.setPrompt(String(content || ''), options);
         const input = document.getElementById('prompt');
         if (!input) return false;
         const value = String(content || '');
@@ -4710,6 +4711,8 @@
           aspect: aspectSelect?.value || '',
           resolution: resolutionSelect?.value || '',
           quality: imageQualitySelect?.value || '',
+          format: outputFormatSelect?.value || '',
+          background: imageBackgroundSelect?.value || '',
           videoDuration: videoDurationSelect?.value || ''
         };
 
@@ -4729,6 +4732,12 @@
           const hasQuality = [...(imageQualitySelect.options || [])].some(opt => opt.value === overrides.quality);
           if (hasQuality) imageQualitySelect.value = overrides.quality;
         }
+        if (overrides.format && outputFormatSelect) {
+          restoreSelectValue(outputFormatSelect, overrides.format === 'auto' ? '' : overrides.format);
+        }
+        if (overrides.background && imageBackgroundSelect) {
+          restoreSelectValue(imageBackgroundSelect, overrides.background);
+        }
         if (overrides.videoDuration && videoDurationSelect) {
           const hasDuration = [...(videoDurationSelect.options || [])].some(opt => opt.value === String(overrides.videoDuration));
           if (hasDuration) videoDurationSelect.value = String(overrides.videoDuration);
@@ -4739,6 +4748,8 @@
           if (aspectSelect) aspectSelect.value = snapshot.aspect;
           if (resolutionSelect) resolutionSelect.value = snapshot.resolution;
           if (imageQualitySelect) imageQualitySelect.value = snapshot.quality;
+          if (outputFormatSelect) outputFormatSelect.value = snapshot.format;
+          if (imageBackgroundSelect) imageBackgroundSelect.value = snapshot.background;
           if (videoDurationSelect) videoDurationSelect.value = snapshot.videoDuration;
         };
       }
@@ -4760,6 +4771,8 @@
           aspect: options.aspect,
           resolution: options.resolution,
           quality: options.quality,
+          format: options.format,
+          background: options.background,
           videoDuration: options.videoDuration || options.duration
         });
 
@@ -4786,7 +4799,7 @@
           if (typeof callImageAPI !== 'function') {
             throw new Error('当前页面未暴露图片生成方法');
           }
-          const result = await callImageAPI(prompt, images, signal);
+          const result = await callImageAPI(prompt, images, signal, { skipAutoUpscale: options.skipAutoUpscale });
           throwIfAborted();
           return { result, params };
         } finally {
@@ -6136,8 +6149,6 @@
 
       document.querySelectorAll('[data-open-canvas]').forEach(button => {
         button.addEventListener('click', async () => {
-          const allowed = await window.AuthGate?.requireMembership?.('无限画布');
-          if (!allowed) return;
           openCanvasTool();
         });
       });
@@ -6481,6 +6492,7 @@
       }
 
       async function addStudioReferenceImages(sources = []) {
+        if (window.CreativeWorkspace?.active) return window.CreativeWorkspace.addReferences(sources);
         const result = { added: 0, skipped: 0, warnings: [] };
         const list = Array.isArray(sources) ? sources : [];
         const unique = [];
@@ -6887,7 +6899,7 @@
           return result;
         }
         const src = result.imageBase64
-          ? (String(result.imageBase64).startsWith('data:') ? result.imageBase64 : `data:image/png;base64,${result.imageBase64}`)
+          ? (String(result.imageBase64).startsWith('data:') ? result.imageBase64 : `data:${result.mime || 'image/png'};base64,${result.imageBase64}`)
           : result.imageUrl;
         const dimensions = await ImageRatio.measureImageSource(src);
         if (!dimensions) return result;
@@ -7000,28 +7012,7 @@
       // OpenAI gpt-image 系列: 任意 WIDTHxHEIGHT, 16 倍数, 比例 1:3~3:1, 最大 3840x2160
       // 超限时等比收敛（1K/2K 与 dall-e 枚举尺寸不受影响）
       function normalizeOpenAIImageSize(size) {
-        const match = /^(\d+)x(\d+)$/.exec(String(size || '').trim());
-        if (!match) return size;
-        let width = parseInt(match[1], 10);
-        let height = parseInt(match[2], 10);
-        const MAX_EDGE = 3840;
-        const MAX_PIXELS = 3840 * 2160;
-        let scale = 1;
-        const maxEdge = Math.max(width, height);
-        if (maxEdge > MAX_EDGE) scale = Math.min(scale, MAX_EDGE / maxEdge);
-        if (width * height > MAX_PIXELS) scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (width * height)));
-        width = Math.floor(width * scale);
-        height = Math.floor(height * scale);
-        const to16 = (v) => Math.max(16, Math.floor(v / 16) * 16);
-        width = to16(width);
-        height = to16(height);
-        let guard = 0;
-        while (width * height > MAX_PIXELS && guard < 16) {
-          width = to16(width - 16);
-          height = to16(height - 16);
-          guard++;
-        }
-        return `${width}x${height}`;
+        return ImageRatio.normalizeOpenAIImageSize?.(size) ?? size;
       }
 
       function applyOpenAIImageOptions(target, modelName = getImageModel(), asFormData = false) {
@@ -8130,7 +8121,7 @@
         return '';
       }
 
-      function extractResult(data) {
+      function extractResult(data, requestedFormat = '') {
         const emptyResult = (extra) => ({ text: '', imageBase64: '', imageUrl: '', mime: 'image/png', blocked: false, ...extra });
 
         // 检测是否被安全策略拦截
@@ -8191,7 +8182,11 @@
           const withUrl = data.data.find(d => d.url);
           if (withUrl) { imageUrl = withUrl.url; mime = guessMimeFromUrl(withUrl.url) || mime; }
           const withB64 = data.data.find(d => d.b64_json);
-          if (!imageBase64 && withB64) imageBase64 = withB64.b64_json;
+          if (!imageBase64 && withB64) {
+            imageBase64 = withB64.b64_json;
+            const format = withB64.output_format || data.output_format || requestedFormat;
+            if (['jpeg', 'webp'].includes(format)) mime = 'image/' + format;
+          }
         }
 
         // 2. OpenAI chat 格式: { choices: [{ message: { content } }] }
@@ -9400,7 +9395,15 @@ ${chinesePrompt}
         `).join('');
       }
 
-      function showUpscaleToolDialog() {
+      async function upscaleImage(source, target, { onProgress, isCurrent = () => true } = {}) {
+        if (!isCurrent()) throw new DOMException('超分已取消', 'AbortError');
+        const result = await ImageUpscaler.upscale(source, target.width, target.height, { onProgress });
+        if (!isCurrent()) throw new DOMException('超分已取消', 'AbortError');
+        if (!result?.dataUrl || result.error) throw new Error(result?.error || '超分结果为空');
+        return result;
+      }
+
+      function showUpscaleToolDialog({ source, run = upscaleImage, saveWork, isCurrent = () => true, costLabel = '' } = {}) {
         const overlay = document.createElement('div');
         overlay.className = 'prompt-compare-overlay upscale-tool-overlay';
         overlay.innerHTML = `
@@ -9416,6 +9419,7 @@ ${chinesePrompt}
                 <strong>拖放图片或点击上传</strong>
                 <small>支持 PNG / JPEG / WebP，建议小于 10MB</small>
               </div>
+              <p class="upscale-tool-status" role="status" hidden></p>
               <div class="upscale-workspace" hidden>
                 <div class="upscale-preview-row">
                   <div class="upscale-preview-col">
@@ -9497,12 +9501,21 @@ ${chinesePrompt}
         const customSizeRow = overlay.querySelector('.upscale-custom-size');
         const customWidthInput = overlay.querySelector('.upscale-custom-width');
         const customHeightInput = overlay.querySelector('.upscale-custom-height');
+        const status = overlay.querySelector('.upscale-tool-status');
+        if (saveWork) sendBtn.textContent = '保存到我的作品';
+        const showStatus = (message, error = false) => {
+          status.textContent = message;
+          status.hidden = !message;
+          status.toggleAttribute('data-error', error);
+        };
+        if (costLabel) showStatus(costLabel);
         try { window.lucide?.createIcons?.(); } catch {}
 
         let sourceDataUrl = null;
         let sourceDimensions = null;
         let resultDataUrl = null;
         let resultDimensions = null;
+        let resultMethod = '';
         let isProcessing = false;
         const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -9518,21 +9531,22 @@ ${chinesePrompt}
           });
         }
 
-        async function handleFile(file) {
+        async function handleFile(file, maxSize = MAX_FILE_SIZE) {
           if (!file) return;
           if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
-            flashStatus('不支持的图片格式，请上传 PNG / JPEG / WebP', 'danger');
+            showStatus('不支持的图片格式，请上传 PNG / JPEG / WebP', true);
             return;
           }
-          if (file.size > MAX_FILE_SIZE) {
-            flashStatus('图片过大（超过 10MB），请压缩后重试', 'danger');
+          if (file.size > maxSize) {
+            showStatus(`图片超过 ${maxSize / 1024 / 1024} MB，请压缩后重试`, true);
             return;
           }
           try {
             const dataUrl = await readFileAsDataURL(file);
             const dimensions = await ImageRatio.measureImageSource(dataUrl);
+            if (!overlay.isConnected || !isCurrent()) return;
             if (!dimensions || !dimensions.width) {
-              flashStatus('图片读取失败，请更换图片重试', 'danger');
+              showStatus('图片读取失败，请更换图片重试', true);
               return;
             }
             sourceDataUrl = dataUrl;
@@ -9553,9 +9567,10 @@ ${chinesePrompt}
             startBtn.textContent = '开始超分';
             customWidthInput.value = dimensions.width * 2;
             customHeightInput.value = dimensions.height * 2;
-            flashStatus('图片已加载，选择倍率后点击"开始超分"', 'success');
+            showStatus(costLabel);
+            startBtn.focus();
           } catch (err) {
-            flashStatus(err.message || '图片加载失败', 'danger');
+            showStatus(err.message || '图片加载失败', true);
           }
         }
 
@@ -9580,6 +9595,21 @@ ${chinesePrompt}
           handleFile(fileInput.files?.[0]);
           fileInput.value = '';
         });
+        if (source) {
+          uploadZone.hidden = true;
+          showStatus('正在读取原图…');
+          void fetchPromptReferenceBlob(source)
+            .then(file => {
+              if (!overlay.isConnected || !isCurrent()) return;
+              uploadZone.hidden = false;
+              return handleFile(file, 15 * 1024 * 1024);
+            })
+            .catch(() => {
+              if (!overlay.isConnected || !isCurrent()) return;
+              uploadZone.hidden = false;
+              showStatus('暂时无法读取原图，可下载后上传重试', true);
+            });
+        }
 
         overlay.querySelectorAll('input[name="upscale-scale"]').forEach(radio => {
           radio.addEventListener('change', () => {
@@ -9611,10 +9641,10 @@ ${chinesePrompt}
         }
 
         startBtn?.addEventListener('click', async () => {
-          if (!sourceDataUrl || isProcessing) return;
+          if (!sourceDataUrl || isProcessing || !isCurrent()) return;
           const target = getTargetDimensions();
-          if (!target) {
-            flashStatus('请先上传图片', 'danger');
+          if (!target || Math.max(target.width, target.height) > 8192) {
+            showStatus('输出宽高上限为 8192 像素，请选择较小倍率或自定义尺寸', true);
             return;
           }
           isProcessing = true;
@@ -9622,6 +9652,7 @@ ${chinesePrompt}
           downloadBtn.disabled = true;
           sendBtn.disabled = true;
           progressEl.hidden = false;
+          showStatus(costLabel);
           progressFill.style.width = '0%';
           progressText.textContent = '准备中...';
           let progressPercent = 0;
@@ -9629,86 +9660,38 @@ ${chinesePrompt}
             progressPercent = Math.min(progressPercent + 5, 90);
             progressFill.style.width = progressPercent + '%';
           }, 500);
-          // Quota pre-deduct for upscale (fixed 1 per image)
-          let _upscaleTxnId = null;
-          if (window.AuthGate?.isQuotaEnabled?.()) {
-            try {
-              const _preRes = await fetch('/api/quota/pre-deduct', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                credentials: 'same-origin',
-                body: JSON.stringify({ image_count: 1, mode: 'direct', request_type: 'upscale', custom_cost: window.AuthGate?.getQuotaStatus?.()?.upscale_cost ?? 1 })
-              });
-              const _preData = await _preRes.json();
-              if (!_preData.allowed) {
-                window.AuthGate.showQuotaExceeded(_preData.quota);
-                isProcessing = false;
-                startBtn.disabled = false;
-                progressEl.hidden = true;
-                return;
-              }
-              _upscaleTxnId = _preData.txn_id;
-            } catch (e) {
-              console.warn('[quota] upscale pre-deduct failed:', e);
-            }
-          }
-
           try {
-            const result = await ImageUpscaler.upscale(
-              sourceDataUrl,
-              target.width,
-              target.height,
-              { onProgress: (msg) => { progressText.textContent = msg; } }
-            );
-            clearInterval(progressTimer);
+            const result = await run(sourceDataUrl, target, {
+              onProgress: (msg) => { progressText.textContent = msg; },
+              isCurrent: () => overlay.isConnected && isCurrent()
+            });
+            if (!overlay.isConnected || !isCurrent()) return;
             progressFill.style.width = '100%';
             progressText.textContent = '超分完成！';
-            if (result && result.dataUrl) {
-              resultDataUrl = result.dataUrl;
-              resultDimensions = { width: result.width, height: result.height };
-              resultImg.src = result.dataUrl;
-              resultImg.hidden = false;
-              if (resultEmpty) resultEmpty.hidden = true;
-              resultDim.textContent = `${result.width} × ${result.height} px（${result.method === 'ai' ? 'AI' : '高速缩放'}）`;
-              downloadBtn.disabled = false;
-              sendBtn.disabled = false;
-              startBtn.disabled = false;
-              startBtn.textContent = '重新超分';
-              flashStatus(`超分完成：${result.width}×${result.height}（${result.method === 'ai' ? 'AI 模型' : '高速回退'}）`, 'success');
-              setTimeout(() => { progressEl.hidden = true; }, 1500);
-              // Confirm quota on successful upscale
-              if (_upscaleTxnId) {
-                fetch('/api/quota/confirm', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                  credentials: 'same-origin',
-                  body: JSON.stringify({ txn_id: _upscaleTxnId })
-                }).catch(() => {});
-              }
-            } else {
-              throw new Error('超分结果为空');
-            }
-          } catch (err) {
-            // Rollback quota on upscale failure
-            if (_upscaleTxnId) {
-              fetch('/api/quota/rollback', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                credentials: 'same-origin',
-                body: JSON.stringify({ txn_id: _upscaleTxnId })
-              }).catch(() => {});
-            }
-            clearInterval(progressTimer);
+            resultDataUrl = result.dataUrl;
+            resultDimensions = { width: result.width, height: result.height };
+            resultMethod = result.method;
+            resultImg.src = result.dataUrl;
+            resultImg.hidden = false;
+            if (resultEmpty) resultEmpty.hidden = true;
+            resultDim.textContent = `${result.width} × ${result.height} px（${result.method === 'ai' ? 'AI' : '高速缩放'}）`;
+            downloadBtn.disabled = false;
+            sendBtn.disabled = false;
+            sendBtn.textContent = saveWork ? '保存到我的作品' : '发送到输出';
+            startBtn.textContent = '重新超分';
+            showStatus('超分完成');
             progressEl.hidden = true;
-            startBtn.disabled = false;
+          } catch (err) {
+            progressEl.hidden = true;
             const msg = err?.message || '超分失败';
             let userMsg = msg;
             if (/timeout/i.test(msg)) userMsg = '超分超时，图片可能过大，请尝试更小的倍率';
-            else if (/WebGL/i.test(msg)) userMsg = '浏览器不支持 WebGL，已使用高速缩放替代';
             else if (/Script load/i.test(msg)) userMsg = 'AI 模型加载失败，请检查网络后重试';
-            flashStatus(userMsg, 'danger');
+            showStatus(userMsg, true);
           } finally {
+            clearInterval(progressTimer);
             isProcessing = false;
+            startBtn.disabled = false;
           }
         });
 
@@ -9716,14 +9699,32 @@ ${chinesePrompt}
           if (!resultDataUrl) return;
           try {
             await downloadImageSource(resultDataUrl, `upscale-${Date.now()}.png`);
-            flashStatus('超分图片已下载', 'success');
+            showStatus('超分图片已下载');
           } catch (err) {
-            flashStatus(err.message || '下载失败', 'danger');
+            showStatus(err.message || '下载失败', true);
           }
         });
 
         sendBtn?.addEventListener('click', async () => {
           if (!resultDataUrl) return;
+          if (saveWork) {
+            if (!isCurrent() || isProcessing) return;
+            const savedSrc = resultDataUrl;
+            sendBtn.disabled = true;
+            try {
+              await saveWork({ src: savedSrc, ...resultDimensions, method: resultMethod });
+              if (savedSrc === resultDataUrl && !isProcessing) {
+                sendBtn.textContent = '已保存';
+                showStatus('已保存到我的作品');
+              }
+            } catch (error) {
+              if (savedSrc === resultDataUrl && !isProcessing) {
+                sendBtn.disabled = false;
+                showStatus(error.message || '保存作品失败', true);
+              }
+            }
+            return;
+          }
           try {
             const base64 = resultDataUrl.includes(',') ? resultDataUrl.split(',')[1] : resultDataUrl;
             await appendResult({
@@ -9744,6 +9745,7 @@ ${chinesePrompt}
             flashStatus(err.message || '发送到输出失败', 'danger');
           }
         });
+        return close;
       }
 
       function showGifToolDialog() {
@@ -10567,7 +10569,7 @@ ${chinesePrompt}
 
       // 生成单个分镜图片
       // 通用的生图API调用（分镜、多角度等都用这个）
-      async function callImageAPI(prompt, images, signal) {
+      async function callImageAPI(prompt, images, signal, { skipAutoUpscale = false } = {}) {
         const key = getApiKey();
         if (!key) throw new Error('请先配置 API Key');
 
@@ -10684,78 +10686,37 @@ ${chinesePrompt}
           throw new Error(apiErrorMessage);
         }
 
-        const result = await annotateImageResultDimensions(extractResult(response.data), aspectSelect?.value || 'auto');
+        const format = protocol === 'openai-images' && shouldSendGptImageOutputOption(imageModel) ? outputFormatSelect?.value : '';
+        const result = await annotateImageResultDimensions(extractResult(response.data, format), aspectSelect?.value || 'auto');
         debugLog('[callImageAPI] extractResult:', { text: result.text?.slice(0,200), imageBase64: !!result.imageBase64, imageUrl: result.imageUrl });
         if (!result.imageBase64 && !result.imageUrl && !result.text) {
           throw new Error('接口未返回可用图片');
         }
 
         // === 自动超分 ===
-        if (isAutoUpscaleEnabled() && hasResultImage(result) && window.ImageUpscaler) {
-          // Quota pre-deduct for auto-upscale (fixed 1 per image)
-          let _autoUpscaleTxnId = null;
-          if (window.AuthGate?.isQuotaEnabled?.()) {
+        if (!skipAutoUpscale && isAutoUpscaleEnabled() && hasResultImage(result) && window.ImageUpscaler) {
+          const detection = ImageUpscaler.detectUpscaleNeed(result, resolutionSelect?.value, aspectSelect?.value);
+          if (detection.needed) {
             try {
-              const _preRes = await fetch('/api/quota/pre-deduct', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                credentials: 'same-origin',
-                body: JSON.stringify({ image_count: 1, mode: 'direct', request_type: 'upscale', custom_cost: window.AuthGate?.getQuotaStatus?.()?.upscale_cost ?? 1 })
-              });
-              const _preData = await _preRes.json();
-              if (!_preData.allowed) {
-                console.warn('[upscale] 配额不足，跳过自动超分');
-              } else {
-                _autoUpscaleTxnId = _preData.txn_id;
-              }
-            } catch (e) {
-              console.warn('[quota] auto-upscale pre-deduct failed:', e);
-            }
-          }
-          if (_autoUpscaleTxnId || !window.AuthGate?.isQuotaEnabled?.()) {
-          try {
-            const detection = ImageUpscaler.detectUpscaleNeed(result, resolutionSelect?.value, aspectSelect?.value);
-            if (detection.needed) {
-              flashStatus('正在AI超分放大...', '');
-              const src = result.imageBase64
-                ? (String(result.imageBase64).startsWith('data:') ? result.imageBase64 : `data:${result.mime || 'image/png'};base64,${result.imageBase64}`)
-                : result.imageUrl;
+              const src = getResultImgSrc(result);
               const persistentSrc = src.startsWith('data:') ? src : await getPersistentImageSource(src);
-              const upscaled = await ImageUpscaler.upscale(persistentSrc, detection.targetWidth, detection.targetHeight, {
+              const upscaled = await upscaleImage(persistentSrc, {
+                width: detection.targetWidth, height: detection.targetHeight
+              }, {
+                isCurrent: () => !signal?.aborted,
                 onProgress: (msg) => flashStatus(msg, '')
               });
-              if (upscaled.dataUrl && !upscaled.error) {
-                result.imageBase64 = upscaled.dataUrl.split(',')[1] || upscaled.dataUrl;
-                result.imageUrl = '';
-                result.sourceWidth = upscaled.width;
-                result.sourceHeight = upscaled.height;
-                result.upscaled = true;
-                result.upscaleMethod = upscaled.method;
-                flashStatus(`超分完成：${upscaled.width}×${upscaled.height}（${upscaled.method === 'ai' ? 'AI' : '高速'}）`, 'success');
-                // Confirm quota on successful auto-upscale
-                if (_autoUpscaleTxnId) {
-                  fetch('/api/quota/confirm', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ txn_id: _autoUpscaleTxnId })
-                  }).catch(() => {});
-                }
-              }
+              result.imageBase64 = upscaled.dataUrl.split(',')[1] || upscaled.dataUrl;
+              result.imageUrl = '';
+              result.mime = upscaled.dataUrl.match(/^data:([^;,]+)/)?.[1] || 'image/png';
+              result.sourceWidth = upscaled.width;
+              result.sourceHeight = upscaled.height;
+              result.upscaled = true;
+              result.upscaleMethod = upscaled.method;
+              flashStatus(`超分完成：${upscaled.width}×${upscaled.height}（${upscaled.method === 'ai' ? 'AI' : '高速'}）`, 'success');
+            } catch (error) {
+              flashStatus(`${error.message || '超分失败'}，已使用原图`, 'danger');
             }
-          } catch (e) {
-            console.warn('[upscale] 超分失败，使用原图:', e);
-            flashStatus('超分失败，已使用原图', 'danger');
-            // Rollback quota on auto-upscale failure
-            if (_autoUpscaleTxnId) {
-              fetch('/api/quota/rollback', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.AuthGate.getCsrfToken() },
-                credentials: 'same-origin',
-                body: JSON.stringify({ txn_id: _autoUpscaleTxnId })
-              }).catch(() => {});
-            }
-          }
           }
         }
         // === 自动超分结束 ===
@@ -12870,11 +12831,6 @@ ${chinesePrompt}
         updateProviderStudioStatus();
       });
       autoUpscaleInput?.addEventListener('change', () => {
-        if (autoUpscaleInput.checked && window.AuthGate?.canUseUpscale && !window.AuthGate.canUseUpscale()) {
-          autoUpscaleInput.checked = false;
-          window.AuthGate.requireAuth('AI 超分');
-          return;
-        }
         if (settingsIsOpen && settingsDraft) {
           settingsDraft.autoUpscale = autoUpscaleInput.checked;
           markSettingsDirty();
@@ -12969,10 +12925,6 @@ ${chinesePrompt}
         showGifToolDialog();
       });
       upscaleToolBtn?.addEventListener('click', () => {
-        if (window.AuthGate?.canUseUpscale && !window.AuthGate.canUseUpscale()) {
-          window.AuthGate.requireAuth('AI 超分');
-          return;
-        }
         showUpscaleToolDialog();
       });
 
@@ -13054,6 +13006,119 @@ ${chinesePrompt}
           // 提示用户
           flashStatus('提示词已生成', 'success');
         });
+      }
+
+      const creativeEntry = document.getElementById('conversation-studio');
+      if (creativeEntry) {
+        const lastPlatform = { [activePlatformKind]: activePlatformId };
+        const configured = kind => kind === 'agent' ? Boolean(getTextApiKey() && getTextCapabilityStatus().available) : Boolean(getApiKey() && isActivePlatformSupported());
+        const optionValues = list => list.map(entry => entry.value);
+        const toManualOption = (entry, mode, extra = {}) => ({ model: entry.value, label: entry.label, mode, protocol: 'manual', ...extra });
+        const host = {
+          settings(tab) {
+            openSettingsDrawer();
+            if (tab) setSettingsTab(tab);
+          },
+          prompts: () => openPromptLibraryFromHost({ context: 'global' }),
+          upscaleDialog: showUpscaleToolDialog,
+          upscale: upscaleImage,
+          readImage: fetchPromptReferenceBlob,
+          preview: openLightbox,
+          closePreview() {
+            if (!lightbox.hidden) closeLightbox();
+            lightboxImg.removeAttribute('src');
+          },
+          async canvas(sources) {
+            if (sources) return sendImagesToCanvas(sources);
+            return openCanvasTool();
+          },
+          history: () => setOutputRailTab('history', true),
+          classic() {
+            setOutputRailTab('results');
+            promptInput.focus({ preventScroll: true });
+          },
+          configured,
+          options(kind) {
+            const target = kind === 'video' ? 'video' : 'image';
+            if (activePlatformKind !== target) {
+              lastPlatform[activePlatformKind] = activePlatformId;
+              setActivePlatform(lastPlatform[target] || ensurePlatformMatchesKind(activePlatformId, target));
+            }
+            if (!configured(kind)) return [];
+            if (kind === 'agent') return getTextModelOptions().sort((a, b) => Number(b.selected) - Number(a.selected)).map(entry => toManualOption(entry, kind, { references: 0 }));
+            const generation = getGenerationOptions(kind);
+            const params = { references: getReferenceImageLimit(), platformId: activePlatformId };
+            if (!aspectFieldEl?.hidden) params.aspect = optionValues(generation.aspectOptions);
+            if (!resolutionFieldEl?.hidden) params.resolution = optionValues(generation.resolutionOptions);
+            if (kind === 'video') params.duration = optionValues(generation.durationOptions);
+            else {
+              if (getProtocol() !== 'openai-chat') {
+                if (!imageQualityFieldEl?.hidden) params.quality = optionValues(generation.qualityOptions);
+                if (!outputFormatFieldEl?.hidden) params.format = ['auto', ...optionValues(listSelectOptions(outputFormatSelect))];
+                if (!imageBackgroundFieldEl?.hidden) params.background = optionValues(listSelectOptions(imageBackgroundSelect));
+              }
+              params.count = Array.from({ length: Math.min(10, Number(window.AuthGate?.getMaxBatch?.()) || 1) }, (_, index) => String(index + 1));
+              if (activePlatformId === 'grok' && getProtocol() === 'open-images') {
+                params.aspect = params.aspect?.filter(value => !['4:5', '5:4', '21:9'].includes(value));
+                params.resolution = params.resolution?.filter(value => value !== '4K');
+              }
+            }
+            return generation.modelOptions.sort((a, b) => Number(b.value === generation.model) - Number(a.value === generation.model))
+              .map(entry => {
+                const modelParams = { ...params };
+                const family = getImageModelFamily(entry.value);
+                if (kind === 'image' && activePlatformId === 'openai' && getProtocol() === 'openai-images') {
+                  if (family === 'gpt-image') {
+                    modelParams.customImageSize = ImageRatio.isFlexibleOpenAIImageModel?.(entry.value);
+                    if (!modelParams.customImageSize) {
+                      modelParams.aspect = params.aspect?.filter(value => ['auto', '1:1', '3:2', '2:3'].includes(value));
+                      modelParams.resolution = ['1K'];
+                    }
+                  } else if (family === 'dalle') {
+                    delete modelParams.format;
+                    delete modelParams.background;
+                    delete modelParams.quality;
+                  }
+                }
+                if (modelParams.quality && !/gpt-image-2\.5/.test(entry.value.toLowerCase())) {
+                  modelParams.quality = modelParams.quality.filter(value => !['xhigh', 'max'].includes(value));
+                }
+                return toManualOption(entry, kind, modelParams);
+              });
+          },
+          async ask(model, messages) {
+            const original = getTextModel();
+            ensureModelOption(textModelSelect, model, model);
+            textModelSelect.value = model;
+            try {
+              return await callTextAPI('', { extraPayload: { messages } });
+            } finally {
+              if (textModelSelect.value === model) textModelSelect.value = original;
+            }
+          },
+          async generate(option, prompt, params, references) {
+            const images = await Promise.all(references.map(async reference => {
+              if (reference.src.startsWith('data:image/')) return { dataUrl: reference.src, name: reference.name };
+              const blob = await fetchPromptReferenceBlob(reference.src);
+              return processAndCompressImage(new File([blob], reference.name, { type: blob.type }));
+            }));
+            const aspect = option.customImageSize
+              ? await ImageRatio.resolveOpenAIAspect(params.aspect, params.resolution, images[0]?.dataUrl)
+              : params.aspect;
+            if (option.platformId !== activePlatformId) throw Object.assign(new Error('生成配置已切换，请重新选择模型'), { status: 400 });
+            const items = [];
+            for (let index = 0; index < Number(params.count || 1); index++) {
+              const { result } = await runAgentGeneration(option.mode, prompt, { ...params, aspect, model: option.model, images, skipAutoUpscale: true });
+              const src = option.mode === 'video' ? result.videoSrc || result.videoUrl : getResultImgSrc(result);
+              if (src) items.push({ kind: option.mode, src, poster: result.thumbnailUrl });
+            }
+            if (!items.length) throw new Error('接口没有返回可用结果');
+            return { items };
+          }
+        };
+        document.addEventListener('auth:state-changed', () => window.CreativeWorkspace?.refreshManual());
+        import(new URL('creative-studio.js?v=20261207-7', _appBase).href).then(module => module.mountCreativeStudio(host))
+          .catch(error => console.error('创作台加载失败', error));
       }
 
       // 初始化 IndexedDB 并加载历史记录

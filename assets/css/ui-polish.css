@@ -598,6 +598,42 @@ body::before {
   overflow: hidden !important;
 }
 
+/* Current output owns its scroll area. Content-sized rows must not shrink to
+   fit the bounded rail, or tall cards will overlap the following rows. */
+.results-panel > .results {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+  gap: 12px !important;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+}
+
+.results-panel .result-group-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+}
+
+.results-panel .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.results-panel .result-thumb-btn,
+.results-panel .result-video {
+  flex-shrink: 0;
+}
+
+.results-panel .result-card-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* History card grid ownership: prevent overlap/overflow in the right rail. */
 .history-grid {
   display: grid !important;
