@@ -1,6 +1,9 @@
 .creative[hidden], .creative [hidden], #creative-return[hidden] { display: none !important; }
-html body.creative-active { margin: 0; padding: 0; overflow: hidden; min-height: 0; }
+html[data-creative-view="creative"] body, html body.creative-active { margin: 0; padding: 0; overflow: hidden; min-height: 0; }
+html[data-creative-view="creative"] .app.studio-layout,
+html[data-creative-view="creative"] #mobile-generate-bar,
 .creative-active .app.studio-layout, .creative-active #mobile-generate-bar { display: none !important; }
+html[data-creative-view="classic"] #conversation-studio { display: none !important; }
 
 .creative {
   --cr-bg: var(--rl-bg);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh" data-creative-view="creative">
 
 <head>
   <meta charset="UTF-8">
@@ -21,7 +21,8 @@
   <link rel="stylesheet" href="assets/css/settings.css?v=20261107-1" data-app-stylesheet="settings">
   <link rel="stylesheet" href="assets/css/cloud-gallery.css?v=20261207-8" data-app-stylesheet="cloud-gallery">
   <link rel="stylesheet" href="assets/css/theme-relay.css?v=20261107-1" data-app-stylesheet="theme-relay">
-  <link rel="stylesheet" href="assets/css/creative-studio.css?v=20261207-8">
+  <link rel="stylesheet" href="assets/css/creative-studio.css?v=20261211-1">
+  <link rel="modulepreload" href="assets/js/creative-studio.js?v=20261211-1">
   <script>
     // 主题：?theme=light|dark > 上次选择 > 深色。嵌入中转站 iframe 时，父页面可
     // postMessage({ type: 'theme', value: 'light' }) 同步浅色/深色模式。
@@ -30,6 +31,10 @@
       var embedded = false;
       try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
       if (embedded) root.classList.add('is-embedded');
+      var startupQuery = new URLSearchParams(location.search);
+      var classicView = !embedded && (startupQuery.get('view') === 'classic' ||
+        Array.from(startupQuery.keys()).some(function (key) { return key.endsWith('-test'); }));
+      root.dataset.creativeView = classicView ? 'classic' : 'creative';
 
       function apply(theme, persist) {
         theme = theme === 'light' ? 'light' : 'dark';
@@ -84,7 +89,7 @@
 
 <body>
   <a class="skip-to-content" href="#main-content">跳转到主内容</a>
-  <section id="conversation-studio" class="creative" aria-label="创作工作台" hidden>
+  <section id="conversation-studio" class="creative" aria-label="创作工作台" aria-busy="true">
     <button class="creative-scrim" data-creative-action="sidebar" type="button" aria-label="关闭会话栏" hidden></button>
     <aside class="creative-sidebar" id="creative-sidebar" aria-label="创作会话">
       <div class="creative-brand"><img class="creative-mark" src="/assets/icons/icon-192.png?v=2" width="33" height="33" alt=""><strong>AI 创作台</strong></div>
@@ -107,7 +112,7 @@
         <button class="creative-icon" data-creative-action="sidebar" aria-controls="creative-sidebar" aria-expanded="true" type="button" title="切换会话栏" aria-label="切换会话栏"><i data-lucide="panel-left"></i></button>
         <span class="creative-top-title">创作工作台</span>
         <span class="creative-top-spacer"></span>
-        <span class="creative-connection"></span>
+        <span class="creative-connection" role="status">正在连接…</span>
         <button class="creative-works-toggle" data-creative-action="works" aria-controls="creative-works" aria-expanded="false" type="button"><i data-lucide="images"></i> 我的作品</button>
         <button class="creative-icon" type="button" data-toggle-theme aria-label="切换浅色 / 深色模式" title="切换主题"><i data-lucide="sun-moon"></i></button>
       </header>
@@ -159,10 +164,10 @@
             <div class="creative-toolbar-spacer"></div>
             <button class="creative-parameters" data-creative-action="parameters" aria-controls="creative-options" aria-expanded="false" type="button" title="生成参数" aria-label="生成参数"><i data-lucide="sliders-horizontal"></i><span class="creative-model-meta"></span></button>
             <select id="creative-model" aria-label="模型和密钥" hidden></select>
-            <button class="creative-model-trigger" type="button" aria-controls="creative-model-picker" aria-expanded="false">
+            <button class="creative-model-trigger" type="button" aria-controls="creative-model-picker" aria-expanded="false" disabled>
               <span class="creative-model-name">正在读取模型…</span><i data-lucide="chevron-down" aria-hidden="true"></i>
             </button>
-            <button class="creative-submit" type="submit" aria-label="发送" title="发送"><i data-lucide="arrow-up"></i></button>
+            <button class="creative-submit" type="submit" aria-label="发送" title="发送" disabled><i data-lucide="arrow-up"></i></button>
           </div>
           <div class="creative-model-picker" id="creative-model-picker" role="group" aria-labelledby="creative-model-heading" hidden>
             <h2 id="creative-model-heading">模型</h2>
@@ -877,7 +882,7 @@
   <!-- 需在 app.js 之前加载，才能接管 app.js 对比例/清晰度下拉框的赋值 -->
   <script src="assets/js/ui-segmented.js?v=20261107-1"></script>
   <script src="assets/js/cloud-gallery.js?v=20261207-8"></script>
-  <script src="assets/js/app.js?v=20261207-8"></script>
+  <script src="assets/js/app.js?v=20261211-1"></script>
   <script>
     // 诊断：捕获加载错误，弹窗告诉你
     window.addEventListener('error', (e) => {
@@ -892,4 +897,3 @@
 </body>
 
 </html>
-

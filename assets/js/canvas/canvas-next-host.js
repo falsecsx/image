@@ -1,7 +1,7 @@
 import { loadCanvasProjects } from './canvas-store.js?v=20260928-1';
 import { getCanvasResourceStore } from './canvas-resources.js?v=20260928-1';
 
-const FRAME_URL = '/assets/canvas-app/index.html?v=20260928-2#/canvas';
+const FRAME_URL = '/assets/canvas-app/index.html?v=20261021-1#/canvas';
 const MIRROR_KEY = 'image_app:canvas_v2_project_index';
 const activeRequests = new Map();
 const pendingImports = [];
@@ -9,10 +9,26 @@ let frame = null;
 let ready = false;
 let listening = false;
 let migrationError = '';
+let readyTimeout = null;
 
 function root() {
   return document.getElementById('canvas-workspace-root');
 }
+
+// 主站与画布共用浅色/深色主题：主站切换时通知画布，画布内切换时回写主站。
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+}
+
+function frameUrl() {
+  return FRAME_URL.replace('#', `&theme=${currentTheme()}#`);
+}
+
+function syncThemeFromCanvas(theme) {
+  if ((theme === 'light' || theme === 'dark') && theme !== currentTheme()) globalThis.setAppTheme?.(theme);
+}
+
+window.addEventListener('app-theme-change', () => send('theme', { theme: currentTheme() }));
 
 function send(method, payload) {
   if (!ready || !frame?.contentWindow) return false;
@@ -31,9 +47,40 @@ function showStatus(message, tone = 'info') {
   status.textContent = String(message || '');
   status.dataset.tone = tone;
   status.hidden = !message;
-  if (message && tone !== 'danger') setTimeout(() => {
+  if (message && tone !== 'danger' && tone !== 'loading') setTimeout(() => {
     if (status.textContent === message) status.hidden = true;
   }, 5000);
+}
+
+function showLoadingFailure(message) {
+  clearTimeout(readyTimeout);
+  readyTimeout = null;
+  root()?.setAttribute('aria-busy', 'false');
+  showStatus(message, 'danger');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = '重新加载画布';
+  retry.addEventListener('click', reloadCanvas);
+  root()?.querySelector('[data-canvas-next-status]')?.append(retry);
+}
+
+function startLoading() {
+  clearTimeout(readyTimeout);
+  root()?.setAttribute('aria-busy', 'true');
+  showStatus('正在加载画布…', 'loading');
+  readyTimeout = setTimeout(() => {
+    if (!ready) showLoadingFailure('画布暂时无法打开，请重试。');
+  }, 15000);
+}
+
+function reloadCanvas() {
+  if (!frame) return;
+  for (const controller of activeRequests.values()) controller.abort();
+  activeRequests.clear();
+  ready = false;
+  migrationError = '';
+  startLoading();
+  frame.src = frameUrl().replace('#', `&retry=${Date.now()}#`);
 }
 
 function publishMirror(projects) {
@@ -107,15 +154,21 @@ function receive(event) {
   const message = event.data;
   if (message?.canvasBridge !== 1) return;
   if (message.type === 'ready') {
+    clearTimeout(readyTimeout);
+    readyTimeout = null;
     for (const controller of activeRequests.values()) controller.abort();
     activeRequests.clear();
     ready = true;
+    root()?.setAttribute('aria-busy', 'false');
+    if (!migrationError) showStatus('');
+    send('theme', { theme: currentTheme() });
     flushImports();
   } else if (message.type === 'cancel' && message.id) {
     activeRequests.get(message.id)?.abort();
   } else if (message.type === 'request') {
     void handleRequest(message, event);
   } else if (message.type === 'event') {
+    if (message.method === 'theme') syncThemeFromCanvas(message.payload?.theme);
     if (message.method === 'projects') publishMirror(message.payload);
     if (message.method === 'activeProject') globalThis.__activeCanvasProjectId = String(message.payload?.id || '');
     if (message.method === 'status') showStatus(message.payload?.message, message.payload?.tone);
@@ -146,11 +199,7 @@ function bindHostToolbar(container) {
   };
   const retry = () => {
     closeMenu();
-    if (!frame) return;
-    ready = false;
-    migrationError = '';
-    frame.src = FRAME_URL;
-    showStatus('正在重新加载画布…');
+    reloadCanvas();
   };
 
   container.querySelector('[data-canvas-next-close]')?.addEventListener('click', () => closeCanvasWorkspace());
@@ -223,9 +272,10 @@ export function openCanvasWorkspace(options = {}) {
           </div>
         </nav>
         <div class="canvas-next-status" data-canvas-next-status role="status" hidden></div>
-        <iframe class="canvas-next-frame" title="无限画布" src="${FRAME_URL}" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe class="canvas-next-frame" title="无限画布" src="${frameUrl()}" allow="clipboard-read; clipboard-write"></iframe>
       </div>`;
     frame = container.querySelector('iframe');
+    frame.addEventListener('error', () => showLoadingFailure('画布加载失败，请重试。'));
     bindHostToolbar(container);
     try { globalThis.lucide?.createIcons?.(); } catch {}
   }
@@ -233,6 +283,7 @@ export function openCanvasWorkspace(options = {}) {
   container.inert = false;
   container.setAttribute('aria-hidden', 'false');
   document.body.classList.add('canvas-workspace-open');
+  if (!ready) startLoading();
   if (migrationError) showStatus(`${migrationError}。旧数据仍保留，请重试或导出。`, 'danger');
   if (Array.isArray(options.importSources) && options.importSources.length) {
     pendingImports.push({ method: 'importSources', payload: { sources: options.importSources, projectId: options.projectId } });
@@ -244,6 +295,9 @@ export function openCanvasWorkspace(options = {}) {
 export function closeCanvasWorkspace() {
   const container = root();
   if (!container) return;
+  clearTimeout(readyTimeout);
+  readyTimeout = null;
+  container.setAttribute('aria-busy', 'false');
   // The canvas is a managed workspace, so closing it must go through the
   // shared visibility state machine. Toggling only the host root leaves the
   // Studio shell hidden after AppUtils.setActiveWorkspace('canvas').

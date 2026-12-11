@@ -53,9 +53,12 @@ export async function mountCreativeStudio(host) {
   if (!root) return;
   const query = new URLSearchParams(location.search);
   const embed = window.SUB2_CONNECT;
-  await embed?.ready;
-  const managed = Boolean(embed?.embedded);
-  if (!managed && (query.get('view') === 'classic' || [...query.keys()].some(key => key.endsWith('-test')))) return;
+  let managed = Boolean(embed?.embedded);
+  if (!managed && (query.get('view') === 'classic' || [...query.keys()].some(key => key.endsWith('-test')))) {
+    document.documentElement.dataset.creativeView = 'classic';
+    root.hidden = true;
+    return;
+  }
   const isDemo = !managed && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && query.get('preview') === '1';
   const demo = isDemo ? await import('./creative-demo.js?v=20261207-4') : null;
   const selector = name => root.querySelector(name);
@@ -90,7 +93,8 @@ export async function mountCreativeStudio(host) {
   let epoch = 0;
   let workspace;
   let catalog = [];
-  let catalogLoading = false;
+  let connecting = Boolean(embed?.ready);
+  let catalogLoading = true;
   let mode = defaultMode;
   let references = [];
   let reusedModel = null;
@@ -139,12 +143,15 @@ export async function mountCreativeStudio(host) {
       link.rel = 'noopener noreferrer';
       notice.append(link);
       notice.append(button('刷新模型', () => loadManaged(true)));
-    } else if (actions && managed && embed.entry) {
-      const link = node('a', '', '重新打开创作台');
-      link.href = embed.entry;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      notice.append(link);
+    } else if (actions && managed) {
+      notice.append(button('重新连接', () => embed.login ? embed.login() : location.reload()));
+      if (embed.entry) {
+        const link = node('a', '', '重新打开创作台');
+        link.href = embed.entry;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        notice.append(link);
+      }
     } else if (actions && !managed && !demo) {
       notice.append(button('打开设置', () => host.settings()));
     }
@@ -161,13 +168,15 @@ export async function mountCreativeStudio(host) {
 
   async function useOwner(next) {
     if (owner === next && workspace) return;
-    if (owner !== undefined) host.closePreview();
+    if (owner !== undefined) {
+      host.closePreview();
+      if (legacy) showLegacy(false);
+    }
     closeUpscale?.();
     closeUpscale = null;
     owner = next;
     workspace = null;
     const current = ++epoch;
-    if (legacy) showLegacy(false);
     mode = defaultMode;
     references = [];
     reusedModel = null;
@@ -215,6 +224,7 @@ export async function mountCreativeStudio(host) {
     legacy = show;
     root.hidden = show;
     returnButton.hidden = !show;
+    document.documentElement.dataset.creativeView = show ? 'classic' : 'creative';
     document.body.classList.toggle('creative-active', !show);
     const skip = document.querySelector('.skip-to-content');
     if (skip) skip.href = show ? '#main-content' : works.hidden ? '#creative-input' : '#creative-works-title';
@@ -230,7 +240,7 @@ export async function mountCreativeStudio(host) {
   }
 
   function refreshManual() {
-    if (managed || demo) return;
+    if (connecting || managed || demo) return;
     try {
       catalog = host.options(mode);
       catalogError = '';
@@ -839,7 +849,7 @@ export async function mountCreativeStudio(host) {
     const staleManagedSelection = managed && Boolean(preferred) && !matched;
     const initial = matched || (!reused && !staleManagedSelection && differentKeys <= 1 ? choices[0] : null);
     if (!initial) {
-      const label = catalogLoading ? '正在读取模型…' : choices.length ? (reused ? '重新选择模型和 Key' : '选择模型和 Key') : '暂无可用模型';
+      const label = connecting ? '正在连接…' : catalogLoading ? '正在读取模型…' : choices.length ? (reused ? '重新选择模型和 Key' : '选择模型和 Key') : '暂无可用模型';
       const blank = new Option(label, '');
       blank.disabled = Boolean(choices.length);
       select.append(blank);
@@ -854,8 +864,9 @@ export async function mountCreativeStudio(host) {
     modelButton.setAttribute('aria-label', '模型和密钥，' + currentLabel);
     if (modelButton.disabled) closeModelPicker();
     if (!modelPicker.hidden) renderModelChoices();
-    submit.disabled = submitBlocked || catalogLoading || !workspace || !initial;
-    linkStatus.textContent = demo ? '本地模拟 · 无费用' : managed ? (embed.userId ? 'Sub2API' : '连接 Sub2API') : '手动配置';
+    submit.disabled = submitBlocked || connecting || catalogLoading || !workspace || !initial;
+    root.setAttribute('aria-busy', String(connecting || catalogLoading));
+    linkStatus.textContent = connecting ? '正在连接…' : demo ? '本地模拟 · 无费用' : managed ? (embed.userId ? 'Sub2API' : '连接 Sub2API') : '手动配置';
     if (catalogError) report(catalogError, true);
     else if (!catalogLoading && (reused || staleManagedSelection && choices.length) && !initial) {
       report(managed ? '原模型或 Key 已不可用，请重新选择。' : '原模型或连接已不可用，请重新选择。', !choices.length);
@@ -1315,16 +1326,27 @@ export async function mountCreativeStudio(host) {
 
   showLegacy(false);
   setSidebar(!mobile.matches);
+  syncComposer();
+  try {
+    await embed?.ready;
+  } catch (error) {
+    if (embed) embed.error = error.message || '暂时无法连接 Sub2API';
+  }
+  connecting = false;
+  managed = Boolean(embed?.embedded);
+  selector('.creative-works-history').hidden = managed;
   if (demo) {
     catalog = demo.demoOptions();
     await useOwner('local-preview');
+    catalogLoading = false;
+    syncComposer();
   } else if (managed) {
     await loadManaged();
   } else {
     const localOwner = () => 'standalone:' + (window.AuthGate?.getUser()?.id || 'guest');
     document.addEventListener('auth:state-changed', () => { void useOwner(localOwner()); });
-    refreshManual();
     await useOwner(localOwner());
+    catalogLoading = false;
     refreshManual();
   }
 }

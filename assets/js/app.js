@@ -69,8 +69,8 @@
 
       const _appScriptSrc = document.currentScript?.src || '';
       const _appBase = _appScriptSrc ? new URL('./', _appScriptSrc).href : new URL('./', location.href).href;
-      const _assetVersion = '20261207-8';
-      const _canvasWorkspaceModulePath = 'canvas/canvas-next-host.js?v=20261107-1';
+      const _assetVersion = '20261211-1';
+      const _canvasWorkspaceModulePath = 'canvas/canvas-next-host.js?v=20261211-1';
       const _agentUiUrl = new URL(`agent/agent-ui.js?v=${_assetVersion}`, _appBase).href;
 
       function showUiError(message) {
@@ -13117,8 +13117,20 @@ ${chinesePrompt}
           }
         };
         document.addEventListener('auth:state-changed', () => window.CreativeWorkspace?.refreshManual());
-        import(new URL('creative-studio.js?v=20261207-7', _appBase).href).then(module => module.mountCreativeStudio(host))
-          .catch(error => console.error('创作台加载失败', error));
+        import(new URL(`creative-studio.js?v=${_assetVersion}`, _appBase).href).then(module => module.mountCreativeStudio(host))
+          .catch(error => {
+            console.error('创作台加载失败', error);
+            const root = document.getElementById('conversation-studio');
+            root?.setAttribute('aria-busy', 'false');
+            const notice = root?.querySelector('.creative-notice');
+            if (!notice) return;
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = '重新加载';
+            retry.addEventListener('click', () => location.reload());
+            notice.replaceChildren(document.createTextNode('创作台暂时无法加载，请重试。'), retry);
+            notice.hidden = false;
+          });
       }
 
       // 初始化 IndexedDB 并加载历史记录
