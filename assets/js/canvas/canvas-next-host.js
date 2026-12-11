@@ -1,7 +1,7 @@
 import { loadCanvasProjects } from './canvas-store.js?v=20260928-1';
 import { getCanvasResourceStore } from './canvas-resources.js?v=20260928-1';
 
-const FRAME_URL = '/assets/canvas-app/index.html?v=20261021-1#/canvas';
+const FRAME_URL = '/assets/canvas-app/index.html?v=20261211-2#/canvas';
 const MIRROR_KEY = 'image_app:canvas_v2_project_index';
 const activeRequests = new Map();
 const pendingImports = [];

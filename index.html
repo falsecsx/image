@@ -16,13 +16,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="AI绘图">
-  <link rel="stylesheet" href="assets/css/main.css?v=20261207-8">
-  <link rel="stylesheet" href="assets/css/ui-polish.css?v=20261207-8" data-app-stylesheet="ui-polish">
+  <style id="creative-visibility-guard">
+    html[data-creative-view="creative"] .app.studio-layout,
+    html[data-creative-view="creative"] #mobile-generate-bar { display: none !important; }
+    html[data-creative-view="classic"] #conversation-studio { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="assets/css/main.css?v=20261211-2">
+  <link rel="stylesheet" href="assets/css/ui-polish.css?v=20261211-2" data-app-stylesheet="ui-polish">
   <link rel="stylesheet" href="assets/css/settings.css?v=20261107-1" data-app-stylesheet="settings">
-  <link rel="stylesheet" href="assets/css/cloud-gallery.css?v=20261207-8" data-app-stylesheet="cloud-gallery">
+  <link rel="stylesheet" href="assets/css/cloud-gallery.css?v=20261211-2" data-app-stylesheet="cloud-gallery">
   <link rel="stylesheet" href="assets/css/theme-relay.css?v=20261107-1" data-app-stylesheet="theme-relay">
-  <link rel="stylesheet" href="assets/css/creative-studio.css?v=20261211-1">
-  <link rel="modulepreload" href="assets/js/creative-studio.js?v=20261211-1">
+  <link rel="stylesheet" href="assets/css/creative-studio.css?v=20261211-2">
+  <link rel="modulepreload" href="assets/js/creative-studio.js?v=20261211-2">
   <script>
     // 主题：?theme=light|dark > 上次选择 > 深色。嵌入中转站 iframe 时，父页面可
     // postMessage({ type: 'theme', value: 'light' }) 同步浅色/深色模式。
@@ -881,8 +886,8 @@
   <script src="assets/vendor/lucide.min.js?v=1.27.0"></script>
   <!-- 需在 app.js 之前加载，才能接管 app.js 对比例/清晰度下拉框的赋值 -->
   <script src="assets/js/ui-segmented.js?v=20261107-1"></script>
-  <script src="assets/js/cloud-gallery.js?v=20261207-8"></script>
-  <script src="assets/js/app.js?v=20261211-1"></script>
+  <script src="assets/js/cloud-gallery.js?v=20261211-2"></script>
+  <script src="assets/js/app.js?v=20261211-2"></script>
   <script>
     // 诊断：捕获加载错误，弹窗告诉你
     window.addEventListener('error', (e) => {

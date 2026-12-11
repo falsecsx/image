@@ -7,9 +7,9 @@
  *  - 页面导航网络优先，离线回退缓存首页
  * 更新：修改本文件后浏览器自动安装新版本，activate 阶段清理旧缓存。
  */
-const CACHE_NAME = 'ai-draw-20261211-1';
+const CACHE_NAME = 'ai-draw-20261211-2';
 const PRECACHE = [
-  '/',
+  new Request('/', { cache: 'no-cache' }),
   '/manifest.json'
 ];
 
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   // 页面导航：网络优先，离线回退首页壳
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
